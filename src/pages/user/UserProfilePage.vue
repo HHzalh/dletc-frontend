@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { message, type UploadProps } from 'ant-design-vue'
 import { UploadOutlined } from '@ant-design/icons-vue'
 import { useLoginUserStore } from '@/stores/loginUser'
-import { updateUser, uploadUserAvatar } from '@/api/userController'
+import { updateUserInfo, uploadUserAvatar } from '@/api/userController'
 
 const router = useRouter()
 const loginUserStore = useLoginUserStore()
@@ -93,7 +93,9 @@ const handleSubmit = async () => {
   }
   submitting.value = true
   try {
-    const res = await updateUser(formState as API.UserUpdateRequest)
+    // 排除手机号字段，不提交到后端
+    const { phone, ...updateData } = formState
+    const res = await updateUserInfo(updateData as API.UserUpdateRequest)
     if (res.data.code === 0) {
       message.success('资料已更新')
       await loginUserStore.fetchLoginUser()

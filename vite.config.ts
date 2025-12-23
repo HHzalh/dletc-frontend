@@ -12,4 +12,18 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  server: {
+    proxy: {
+      '/api': {
+        target: 'http://localhost:8123',
+        changeOrigin: true,
+        secure: false,
+        // 确保 cookie 被正确转发
+        cookieDomainRewrite: 'localhost',
+        cookiePathRewrite: {
+          '*': '/',
+        },
+      },
+    },
+  },
 })

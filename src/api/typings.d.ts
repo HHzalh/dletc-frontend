@@ -1,4 +1,13 @@
 declare namespace API {
+  type addCommodityParams = {
+    name: string
+    title: string
+    categoryId: number
+    commoditySpec: string
+    price: number
+    inventory: number
+  }
+
   type BaseResponse = {
     code?: number
     data?: Record<string, any>
@@ -8,6 +17,12 @@ declare namespace API {
   type BaseResponseBoolean = {
     code?: number
     data?: boolean
+    message?: string
+  }
+
+  type BaseResponseListShoppingCart = {
+    code?: number
+    data?: ShoppingCart[]
     message?: string
   }
 
@@ -60,6 +75,23 @@ declare namespace API {
     maxLimit?: number
     countId?: string
     pages?: number
+  }
+
+  type ShoppingCart = {
+    id?: number
+    userId?: string
+    productId?: number
+    productName?: string
+    image?: string
+    price?: number
+    quantity?: number
+    createTime?: string
+    updateTime?: string
+  }
+
+  type ShoppingCartDTO = {
+    productId?: number
+    quantity?: number
   }
 
   type uploadUserAvatarParams = {

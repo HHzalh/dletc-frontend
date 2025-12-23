@@ -3,9 +3,9 @@ import { message } from 'ant-design-vue'
 
 // 创建 Axios 实例
 const myAxios = axios.create({
-  baseURL: 'http://localhost:8123/api',
+  baseURL: '/api', // 使用相对路径，通过 Vite 代理转发
   timeout: 60000,
-  withCredentials: true,
+  withCredentials: true, // 确保发送 cookie
 })
 
 // 全局请求拦截器
