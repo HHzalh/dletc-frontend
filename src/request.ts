@@ -45,4 +45,3 @@ myAxios.interceptors.response.use(
 )
 
 export default myAxios
-

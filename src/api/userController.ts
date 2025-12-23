@@ -18,7 +18,7 @@ export async function addUser(body: API.UserAddRequest, options?: { [key: string
 export async function uploadUserAvatar(
   // 叠加生成的Param类型 (非body参数swagger默认没有生成对象)
   params: API.uploadUserAvatarParams,
-  options?: { [key: string]: any }
+  options?: { [key: string]: any },
 ) {
   return request<API.BaseResponseString>('/user/avatar/upload', {
     method: 'POST',
@@ -45,7 +45,7 @@ export async function deleteUser(body: API.DeleteRequest, options?: { [key: stri
 export async function getUserById(
   // 叠加生成的Param类型 (非body参数swagger默认没有生成对象)
   params: API.getUserByIdParams,
-  options?: { [key: string]: any }
+  options?: { [key: string]: any },
 ) {
   return request<API.BaseResponseUser>('/user/get', {
     method: 'GET',
@@ -99,7 +99,7 @@ export async function userLogout(options?: { [key: string]: any }) {
 /** 用户注册 用户注册接口 POST /user/register */
 export async function userRegister(
   body: API.UserRegisterRequest,
-  options?: { [key: string]: any }
+  options?: { [key: string]: any },
 ) {
   return request<API.BaseResponseString>('/user/register', {
     method: 'POST',

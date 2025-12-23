@@ -1,5 +1,4 @@
-<script setup lang="ts">
-</script>
+<script lang="ts" setup></script>
 
 <template>
   <main class="home-page">
