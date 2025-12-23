@@ -2,7 +2,7 @@
 
 <template>
   <main class="home-page">
-    <h1>鲜花商城</h1>
+    <h1>归来，或开启一段芬芳旅程。</h1>
   </main>
 </template>
 

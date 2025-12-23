@@ -2,7 +2,11 @@
   <div class="register-container">
     <div class="register-card">
       <h1 class="register-title">用户注册</h1>
-      <p class="welcome-text">鲜花来洛!！</p>
+      <p class="welcome-text">
+        初次到访吗？<br />
+        每一座花园都始于一次相遇。
+        <br />在此埋下一颗期待的种子我们为您培育一座专属的四季。
+      </p>
 
       <a-form
         :model="formState"
@@ -72,7 +76,7 @@
             size="large"
             type="primary"
           >
-            注册
+            种下伊始
           </a-button>
         </a-form-item>
       </a-form>

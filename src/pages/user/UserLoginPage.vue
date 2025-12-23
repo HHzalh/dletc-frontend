@@ -2,7 +2,11 @@
   <div class="login-container">
     <div class="login-card">
       <h1 class="login-title">用户登录</h1>
-      <p class="welcome-text">鲜花来洛!！</p>
+      <p class="welcome-text">
+        欢迎回到这座秘密花园。
+        <br />每一次归来，都是与美好心事的重逢。<br />
+        请输入您的通行诗篇，再访那片独属于您的花圃。
+      </p>
 
       <a-form
         :model="formState"
@@ -52,7 +56,7 @@
             size="large"
             type="primary"
           >
-            登录
+            步入花园
           </a-button>
         </a-form-item>
       </a-form>

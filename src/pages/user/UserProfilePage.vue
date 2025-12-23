@@ -20,7 +20,7 @@ const formState = reactive<Partial<API.UserUpdateRequest>>({
 })
 
 const displayAvatar = computed(() => {
-  return formState.userAvatar
+  return formState.avatar
 })
 
 const initForm = async () => {
@@ -67,9 +67,14 @@ const handleAvatarUpload: UploadProps['beforeUpload'] = async (file) => {
       },
     )
     if (res.data.code === 0 && res.data.data) {
-      formState.userAvatar = res.data.data
+      formState.avatar = res.data.data
       message.success('头像已上传')
       await loginUserStore.fetchLoginUser()
+      // 更新头像显示
+      const updatedUser = loginUserStore.loginUser
+      if (updatedUser?.avatar) {
+        formState.avatar = updatedUser.avatar
+      }
     } else {
       message.error(res.data.message ?? '上传失败，请重试')
     }

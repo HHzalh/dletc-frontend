@@ -5,8 +5,8 @@
       <a-col flex="200px">
         <RouterLink to="/">
           <div class="header-left">
-            <img alt="Logo" class="logo" src="@/assets/logo.svg" />
-            <h1 class="site-title">鲜花商城</h1>
+            <img alt="Logo" class="logo" src="@/assets/logo.png" />
+            <h1 class="site-title">鲜花商城-花叙</h1>
           </div>
         </RouterLink>
       </a-col>
