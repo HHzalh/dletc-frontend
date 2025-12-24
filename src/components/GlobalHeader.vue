@@ -83,6 +83,16 @@ const originItems = [
     title: '用户管理',
   },
   {
+    key: '/admin/commodityManage',
+    label: '商品管理',
+    title: '商品管理',
+  },
+  {
+    key: '/admin/commodityCategoryManage',
+    label: '商品分类管理',
+    title: '商品分类管理',
+  },
+  {
     key: 'others',
     label: h('a', { href: 'https://www.gitee.com/hhzalh', target: '_blank' }, '联系作者'),
     title: '联系作者',

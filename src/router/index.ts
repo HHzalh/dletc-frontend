@@ -3,6 +3,8 @@ import HomePage from '@/pages/HomePage.vue'
 import UserLoginPage from '@/pages/user/UserLoginPage.vue'
 import UserRegisterPage from '@/pages/user/UserRegisterPage.vue'
 import UserManagePage from '@/pages/admin/UserManagePage.vue'
+import CommodityManagePage from '@/pages/admin/CommodityManagePage.vue'
+import CommodityCategoryManagePage from '@/pages/admin/CommodityCategoryManagePage.vue'
 import UserProfilePage from '@/pages/user/UserProfilePage.vue'
 
 const router = createRouter({
@@ -27,6 +29,16 @@ const router = createRouter({
       path: '/admin/userManage',
       name: '用户管理',
       component: UserManagePage,
+    },
+    {
+      path: '/admin/commodityManage',
+      name: '商品管理',
+      component: CommodityManagePage,
+    },
+    {
+      path: '/admin/commodityCategoryManage',
+      name: '商品分类管理',
+      component: CommodityCategoryManagePage,
     },
     {
       path: '/user/profile',

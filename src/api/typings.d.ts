@@ -1,4 +1,11 @@
 declare namespace API {
+  type AddCmmodityCategoryRequest = {
+    /** 分类名称 */
+    name: string
+    /** 父级分类ID 一级分类为0，二级分类为一级分类ID */
+    parentId: number
+  }
+
   type addCommodityParams = {
     name: string
     title: string
@@ -20,9 +27,51 @@ declare namespace API {
     message?: string
   }
 
+  type BaseResponseCommodityCategory = {
+    code?: number
+    data?: CommodityCategory
+    message?: string
+  }
+
+  type BaseResponseCommodityInfoVo = {
+    code?: number
+    data?: CommodityInfoVo
+    message?: string
+  }
+
+  type BaseResponseListCommodityCategory = {
+    code?: number
+    data?: CommodityCategory[]
+    message?: string
+  }
+
   type BaseResponseListShoppingCart = {
     code?: number
     data?: ShoppingCart[]
+    message?: string
+  }
+
+  type BaseResponseLong = {
+    code?: number
+    data?: number
+    message?: string
+  }
+
+  type BaseResponseOrder = {
+    code?: number
+    data?: Order
+    message?: string
+  }
+
+  type BaseResponsePageCommodityInfoVo = {
+    code?: number
+    data?: PageCommodityInfoVo
+    message?: string
+  }
+
+  type BaseResponsePageOrder = {
+    code?: number
+    data?: PageOrder
     message?: string
   }
 
@@ -50,17 +99,165 @@ declare namespace API {
     message?: string
   }
 
+  type CommodityCategory = {
+    id?: number
+    name?: string
+    parentId?: number
+    isDeleted?: number
+    createTime?: string
+    updateTime?: string
+  }
+
+  type CommodityCategoryUpdateRequest = {
+    /** 分类ID */
+    id: number
+    /** 分类名称 */
+    name?: string
+    /** 父级分类ID 一级分类为0，二级分类为一级分类ID */
+    parentId?: number
+  }
+
+  type CommodityInfoVo = {
+    id?: string
+    name?: string
+    title?: string
+    imageUrl?: string
+    categoryId?: number
+    categoryName?: string
+    status?: number
+    commoditySpec?: string
+    price?: number
+    inventory?: number
+    createTime?: string
+    updateTime?: string
+  }
+
+  type CommodityQueryRequest = {
+    pageNum?: number
+    pageSize?: number
+    sortField?: string
+    sortOrder?: string
+    id?: string
+    name?: string
+    categoryId?: number
+    status?: number
+  }
+
+  type CommodityStatusUpdateRequest = {
+    /** 商品ID */
+    id: string
+    /** 商品状态 0：下架，1：上架 */
+    status: number
+  }
+
+  type CommodityUpdateRequest = {
+    /** 商品ID */
+    id?: string
+    /** 商品名称 */
+    name?: string
+    /** 商品标题 */
+    title?: string
+    /** 商品分类ID */
+    categoryId?: number
+    /** 商品状态 */
+    status?: number
+    /** 商品规格 */
+    commoditySpec?: string
+    /** 商品价格 */
+    price?: number
+    /** 商品库存 */
+    inventory?: number
+  }
+
+  type deleteCommodityByIdParams = {
+    id: string
+  }
+
   type DeleteRequest = {
     id?: string
+  }
+
+  type deleteUsingPOSTParams = {
+    id: number
+  }
+
+  type detailParams = {
+    id: number
+  }
+
+  type getById1Params = {
+    id: number
+  }
+
+  type getByIdParams = {
+    id: string
   }
 
   type getUserByIdParams = {
     userId: string
   }
 
+  type listSecondLevelCategoriesParams = {
+    parentId: number
+  }
+
+  type Order = {
+    pageNum?: number
+    pageSize?: number
+    sortField?: string
+    sortOrder?: string
+    orderId?: number
+    userId?: string
+    userName?: string
+    address?: string
+    payAmount?: number
+    orderStatus?: number
+    payType?: number
+    remark?: string
+    payTime?: string
+    deliveryTime?: string
+    completeTime?: string
+    refundTime?: string
+    createTime?: string
+    updateTime?: string
+    orderItems?: OrderItem[]
+  }
+
   type OrderItem = {
     column?: string
     asc?: boolean
+  }
+
+  type PageCommodityInfoVo = {
+    records?: CommodityInfoVo[]
+    total?: number
+    size?: number
+    current?: number
+    orders?: OrderItem[]
+    optimizeCountSql?: PageCommodityInfoVo
+    searchCount?: PageCommodityInfoVo
+    optimizeJoinOfCountSql?: boolean
+    maxLimit?: number
+    countId?: string
+    pages?: number
+  }
+
+  type PageOrder = {
+    records?: Order[]
+    total?: number
+    size?: number
+    current?: number
+    orders?: OrderItem[]
+    optimizeCountSql?: PageOrder
+    searchCount?: PageOrder
+    optimizeJoinOfCountSql?: boolean
+    maxLimit?: number
+    countId?: string
+    pages?: number
+  }
+
+  type pageParams = {
+    userQueryRequest: UserQueryRequest
   }
 
   type PageUserVO = {
@@ -80,7 +277,7 @@ declare namespace API {
   type ShoppingCart = {
     id?: number
     userId?: string
-    productId?: number
+    productId?: string
     productName?: string
     image?: string
     price?: number
@@ -90,8 +287,16 @@ declare namespace API {
   }
 
   type ShoppingCartDTO = {
-    productId?: number
+    productId?: string
     quantity?: number
+  }
+
+  type submitParams = {
+    remark: string
+  }
+
+  type updateCommodityImageParams = {
+    id: string
   }
 
   type uploadUserAvatarParams = {
