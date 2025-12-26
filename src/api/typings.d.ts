@@ -63,6 +63,12 @@ declare namespace API {
     message?: string
   }
 
+  type BaseResponseOrderVo = {
+    code?: number
+    data?: OrderVo
+    message?: string
+  }
+
   type BaseResponsePageCommodityInfoVo = {
     code?: number
     data?: PageCommodityInfoVo
@@ -99,6 +105,10 @@ declare namespace API {
     message?: string
   }
 
+  type cancelParams = {
+    orderId: number
+  }
+
   type CommodityCategory = {
     id?: number
     name?: string
@@ -128,6 +138,7 @@ declare namespace API {
     commoditySpec?: string
     price?: number
     inventory?: number
+    sales?: number
     createTime?: string
     updateTime?: string
   }
@@ -141,6 +152,8 @@ declare namespace API {
     name?: string
     categoryId?: number
     status?: number
+    minPrice?: number
+    maxPrice?: number
   }
 
   type CommodityStatusUpdateRequest = {
@@ -185,6 +198,11 @@ declare namespace API {
     id: number
   }
 
+  type FindPasswordRequest = {
+    phone?: string
+    email?: string
+  }
+
   type getById1Params = {
     id: number
   }
@@ -202,10 +220,6 @@ declare namespace API {
   }
 
   type Order = {
-    pageNum?: number
-    pageSize?: number
-    sortField?: string
-    sortOrder?: string
     orderId?: number
     userId?: string
     userName?: string
@@ -226,6 +240,11 @@ declare namespace API {
   type OrderItem = {
     column?: string
     asc?: boolean
+  }
+
+  type OrderVo = {
+    orderId?: number
+    outOfStockIds?: string[]
   }
 
   type PageCommodityInfoVo = {
@@ -256,10 +275,6 @@ declare namespace API {
     pages?: number
   }
 
-  type pageParams = {
-    userQueryRequest: UserQueryRequest
-  }
-
   type PageUserVO = {
     records?: UserVO[]
     total?: number
@@ -272,6 +287,22 @@ declare namespace API {
     maxLimit?: number
     countId?: string
     pages?: number
+  }
+
+  type paymentParams = {
+    orderId: number
+  }
+
+  type repetitionParams = {
+    orderId: number
+  }
+
+  type ResetPasswordRequest = {
+    phone?: string
+    email?: string
+    code?: string
+    newPassword?: string
+    checkPassword?: string
   }
 
   type ShoppingCart = {

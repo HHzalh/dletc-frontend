@@ -81,6 +81,9 @@
         <template v-else-if="column.dataIndex === 'price'">
           ¥{{ record.price?.toFixed(2) }}
         </template>
+        <template v-else-if="column.dataIndex === 'sales'">
+          {{ record.sales ?? 0 }}
+        </template>
         <template v-else-if="column.dataIndex === 'status'">
           <div v-if="record.status === 1">
             <a-tag color="green">上架</a-tag>
@@ -204,6 +207,7 @@
           >¥{{ detailData.price?.toFixed(2) }}
         </a-descriptions-item>
         <a-descriptions-item label="商品库存">{{ detailData.inventory }}</a-descriptions-item>
+        <a-descriptions-item label="商品销量">{{ detailData.sales ?? 0 }}</a-descriptions-item>
         <a-descriptions-item label="商品状态">
           <a-tag v-if="detailData.status === 1" color="green">上架</a-tag>
           <a-tag v-else color="red">下架</a-tag>
@@ -284,6 +288,11 @@ const columns = [
   {
     title: '库存',
     dataIndex: 'inventory',
+    width: 100,
+  },
+  {
+    title: '销量',
+    dataIndex: 'sales',
     width: 100,
   },
   {

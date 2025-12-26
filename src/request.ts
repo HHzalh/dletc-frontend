@@ -26,10 +26,16 @@ myAxios.interceptors.response.use(
     const { data } = response
     // 未登录
     if (data.code === 40100) {
-      // 不是获取用户信息的请求，并且用户目前不是已经在用户登录页面，则跳转到登录页面
+      const currentPath = window.location.pathname
+      // 不需要登录态的页面：主页、登录、注册、找回密码
+      const publicPaths = ['/', '/user/login', '/user/register', '/user/find-password']
+      const isPublicPath = publicPaths.includes(currentPath)
+
+      // 不是获取用户信息的请求，并且不在公开页面，并且用户目前不是已经在用户登录页面，则跳转到登录页面
       if (
         !response.request.responseURL.includes('user/get/login') &&
-        !window.location.pathname.includes('/user/login')
+        !isPublicPath &&
+        !currentPath.includes('/user/login')
       ) {
         message.warning('请先登录')
         window.location.href = `/user/login?redirect=${window.location.href}`

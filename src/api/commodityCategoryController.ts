@@ -4,7 +4,7 @@ import request from '@/request'
 
 /** 此处后端没有提供注释 POST /commodity/category/add */
 export async function add(body: API.AddCmmodityCategoryRequest, options?: { [key: string]: any }) {
-  return request<API.BaseResponseBoolean>('/commodity/category/add', {
+  return request<API.BaseResponseLong>('/commodity/category/add', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
