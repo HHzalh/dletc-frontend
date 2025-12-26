@@ -159,43 +159,6 @@ const loadMockData = () => {
   ]
 }
 
-// 生成模拟商品数据
-const generateMockCommodities = (count: number, categoryId: number): CommodityInfoVo[] => {
-  const names = [
-    '爱如晨曦',
-    '携手到老',
-    '忠贞不渝',
-    '红心永恒',
-    '甜蜜诺言',
-    '心之所依',
-    '情比金坚',
-    '爱得执着',
-  ]
-  const specs = [
-    '99枝红玫瑰鲜花',
-    '11枝红玫瑰+栀子叶鲜花',
-    '19枝苏醒玫瑰+2枝粉色桔梗鲜花',
-    '13枝红玫瑰+尤加利叶鲜花',
-    '33枝荔枝粉玫瑰鲜花',
-    '33枝红玫瑰枪炮鲜花礼盒',
-    '9枝戴安娜粉玫瑰+勿忘我鲜花',
-    '9枝红玫瑰+栀子叶鲜花',
-  ]
-  const prices = [468, 158, 218, 158, 268, 298, 138, 138]
-
-  return Array.from({ length: count }, (_, index) => ({
-    id: `${categoryId}-${index + 1}`,
-    name: names[index] || `商品${index + 1}`,
-    title: names[index] || `商品${index + 1}`,
-    imageUrl: `https://picsum.photos/300/300?random=${categoryId * 10 + index}`,
-    categoryId,
-    categoryName: categories.value.find((c) => c.id === categoryId)?.name || '',
-    status: 1,
-    commoditySpec: specs[index] || '精美花束',
-    price: prices[index] || 158,
-    inventory: 100,
-  }))
-}
 
 // 处理商品点击事件
 const handleCommodityClick = (commodity: CommodityInfoVo) => {

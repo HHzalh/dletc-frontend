@@ -26,6 +26,26 @@
           <a-select-option :value="0">下架</a-select-option>
         </a-select>
       </a-form-item>
+      <a-form-item label="最小价格">
+        <a-input-number
+          v-model:value="searchParams.minPrice"
+          :min="0"
+          :precision="2"
+          placeholder="最小价格"
+          style="width: 150px"
+        />
+      </a-form-item>
+      <a-form-item label="最大价格">
+        <a-input-number
+          :value="maxPriceDisplayValue"
+          :min="0"
+          :precision="2"
+          placeholder="最大价格（默认无限大）"
+          style="width: 150px"
+          @change="handleMaxPriceChange"
+          @blur="handleMaxPriceBlur"
+        />
+      </a-form-item>
       <a-form-item>
         <a-button html-type="submit" type="primary">搜索</a-button>
       </a-form-item>
@@ -235,6 +255,9 @@
 </template>
 <script lang="ts" setup>
 import { computed, onMounted, reactive, ref } from 'vue'
+
+// 默认最大价格常量
+const DEFAULT_MAX_PRICE = 999999999999.99
 import {
   addCommodity,
   deleteCommodityById,
@@ -322,6 +345,15 @@ const categoryList = ref<API.CommodityCategory[]>([])
 const searchParams = reactive<API.CommodityQueryRequest>({
   pageNum: 1,
   pageSize: 10,
+  maxPrice: DEFAULT_MAX_PRICE, // 默认最大价格为无限大
+})
+
+// 最大价格显示值：当值为默认值时显示为空，否则显示实际值
+const maxPriceDisplayValue = computed(() => {
+  if (searchParams.maxPrice === DEFAULT_MAX_PRICE) {
+    return undefined // 显示为空，显示占位符
+  }
+  return searchParams.maxPrice
 })
 
 // 弹窗相关
@@ -354,9 +386,35 @@ const fetchCategoryList = async () => {
 
 // 获取数据
 const fetchData = async () => {
-  const res = await listCommodityByPage({
-    ...searchParams,
-  })
+  // 确保最大价格有值（如果为空则设置为默认值）
+  if (searchParams.maxPrice === undefined || searchParams.maxPrice === null) {
+    searchParams.maxPrice = DEFAULT_MAX_PRICE
+  }
+  
+  // 构建请求参数
+  const requestParams: API.CommodityQueryRequest = {
+    pageNum: searchParams.pageNum ?? 1,
+    pageSize: searchParams.pageSize ?? 10,
+  }
+  
+  // 添加搜索条件
+  if (searchParams.id) requestParams.id = searchParams.id
+  if (searchParams.name) requestParams.name = searchParams.name
+  if (searchParams.categoryId !== undefined && searchParams.categoryId !== null) {
+    requestParams.categoryId = searchParams.categoryId
+  }
+  if (searchParams.status !== undefined && searchParams.status !== null) {
+    requestParams.status = searchParams.status
+  }
+  
+  // 添加价格区间（maxPrice 总是有值，minPrice 可选）
+  if (searchParams.minPrice !== undefined && searchParams.minPrice !== null) {
+    requestParams.minPrice = searchParams.minPrice
+  }
+  // maxPrice 总是有值（默认值或用户输入的值）
+  requestParams.maxPrice = searchParams.maxPrice
+  
+  const res = await listCommodityByPage(requestParams)
   if (res.data.code === 0 && res.data.data) {
     data.value = res.data.data.records ?? []
     total.value = res.data.data.total ?? 0
@@ -383,8 +441,40 @@ const doTableChange = (page: any) => {
   fetchData()
 }
 
+// 处理最大价格输入框值变化
+const handleMaxPriceChange = (value: number | null) => {
+  if (value === null || value === undefined) {
+    // 用户清空输入框，恢复为默认值
+    searchParams.maxPrice = DEFAULT_MAX_PRICE
+  } else {
+    // 用户输入了值，使用用户输入的值
+    searchParams.maxPrice = value
+  }
+}
+
+// 处理最大价格输入框失去焦点
+const handleMaxPriceBlur = () => {
+  // 如果最大价格为空（清空后），恢复为默认值
+  if (searchParams.maxPrice === undefined || searchParams.maxPrice === null) {
+    searchParams.maxPrice = DEFAULT_MAX_PRICE
+  }
+}
+
 // 搜索
 const doSearch = () => {
+  // 确保最大价格有值（如果为空则设置为默认值）
+  if (searchParams.maxPrice === undefined || searchParams.maxPrice === null) {
+    searchParams.maxPrice = DEFAULT_MAX_PRICE
+  }
+  // 验证价格区间
+  if (
+    searchParams.minPrice !== undefined &&
+    searchParams.minPrice !== null &&
+    searchParams.minPrice > searchParams.maxPrice
+  ) {
+    message.warning('最小价格不能大于最大价格')
+    return
+  }
   searchParams.pageNum = 1
   fetchData()
 }
