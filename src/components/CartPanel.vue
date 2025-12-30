@@ -271,7 +271,12 @@ const handleCheckout = async () => {
       shoppingCartIds,
     })
     if (res.data.code === 0 && res.data.data) {
-      message.success('订单提交成功')
+      // 检查是否有缺货商品
+      if (res.data.data.outOfStockIds && res.data.data.outOfStockIds.length > 0) {
+        message.warning('部分商品缺货，订单已创建但未包含缺货商品')
+      } else {
+        message.success('订单提交成功')
+      }
       handleClose()
       await loadCart()
       emit('refresh')

@@ -72,7 +72,7 @@
 </template>
 
 <script lang="ts" setup>
-import { reactive, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import { userLogin } from '@/api/userController'
 import { useLoginUserStore } from '@/stores/loginUser'
@@ -98,12 +98,24 @@ const handleSubmit = async (values: any) => {
     const res = await userLogin(values)
     // 登录成功，把登录态保存到全局状态中
     if (res.data.code === 0 && res.data.data) {
+      // 清除重定向标记
+      sessionStorage.removeItem('redirecting')
       await loginUserStore.fetchLoginUser()
       message.success('登录成功')
-      router.push({
-        path: '/',
-        replace: true,
-      })
+
+      // 处理重定向：如果有 redirect 参数，跳转到指定页面，否则跳转到主页
+      const redirect = router.currentRoute.value.query.redirect as string
+      if (redirect) {
+        router.push({
+          path: redirect,
+          replace: true,
+        })
+      } else {
+        router.push({
+          path: '/',
+          replace: true,
+        })
+      }
     } else {
       message.error('登录失败，' + res.data.message)
     }
@@ -113,6 +125,11 @@ const handleSubmit = async (values: any) => {
     loading.value = false
   }
 }
+
+// 页面加载时清除重定向标记
+onMounted(() => {
+  sessionStorage.removeItem('redirecting')
+})
 </script>
 
 <style scoped>

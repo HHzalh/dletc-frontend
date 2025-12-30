@@ -30,15 +30,20 @@ myAxios.interceptors.response.use(
       // 不需要登录态的页面：主页、登录、注册、找回密码
       const publicPaths = ['/', '/user/login', '/user/register', '/user/find-password']
       const isPublicPath = publicPaths.includes(currentPath)
+      const responseURL = response.request?.responseURL || response.config?.url || ''
 
       // 不是获取用户信息的请求，并且不在公开页面，并且用户目前不是已经在用户登录页面，则跳转到登录页面
       if (
-        !response.request.responseURL.includes('user/get/login') &&
+        !responseURL.includes('user/get/login') &&
         !isPublicPath &&
         !currentPath.includes('/user/login')
       ) {
-        message.warning('请先登录')
-        window.location.href = `/user/login?redirect=${window.location.href}`
+        // 避免重复跳转：如果已经在跳转过程中，不再重复跳转
+        if (!sessionStorage.getItem('redirecting')) {
+          sessionStorage.setItem('redirecting', 'true')
+          message.warning('请先登录')
+          window.location.href = `/user/login?redirect=${encodeURIComponent(window.location.href)}`
+        }
       }
     }
     return response

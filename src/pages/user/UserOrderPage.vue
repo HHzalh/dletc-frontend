@@ -41,6 +41,7 @@
 
     <div v-else class="order-list">
       <div v-for="order in data" :key="order.orderId" class="order-card">
+        <!-- 订单头部 -->
         <div class="order-header">
           <div class="order-info">
             <span class="order-id">订单号：{{ order.orderId }}</span>
@@ -55,37 +56,64 @@
           </div>
         </div>
 
-        <div class="order-content">
-          <div class="order-amount">
-            <span class="amount-label">订单金额：</span>
-            <span class="amount-value">￥{{ order.payAmount?.toFixed(2) || '0.00' }}</span>
-          </div>
-          <div v-if="order.address" class="order-address">
-            <span class="address-label">收货地址：</span>
-            <span class="address-value">{{ order.address }}</span>
-          </div>
-          <div v-if="order.remark" class="order-remark">
-            <span class="remark-label">备注：</span>
-            <span class="remark-value">{{ order.remark }}</span>
+        <!-- 订单商品列表 -->
+        <div v-if="order.orderItems && order.orderItems.length > 0" class="order-items">
+          <div v-for="(item, index) in order.orderItems" :key="index" class="order-item">
+            <div class="item-image">
+              <a-image
+                :alt="(item as any).productName || '商品图片'"
+                :height="100"
+                :preview="false"
+                :src="(item as any).image || 'https://picsum.photos/100/100?random=' + index"
+                :width="100"
+                fallback="https://picsum.photos/100/100?random=1"
+              />
+            </div>
+            <div class="item-info">
+              <div class="item-title">{{ (item as any).productName || '商品名称' }}</div>
+              <div v-if="(item as any).spec" class="item-spec">规格：{{ (item as any).spec }}</div>
+              <div class="item-meta">
+                <span class="item-quantity">数量：{{ (item as any).quantity || 1 }}</span>
+                <span class="item-price">
+                  单价：￥{{ ((item as any).price || 0).toFixed(2) }}
+                </span>
+              </div>
+            </div>
+            <div class="item-total">
+              <span class="total-label">小计</span>
+              <span class="total-value">
+                ￥{{ (((item as any).price || 0) * ((item as any).quantity || 1)).toFixed(2) }}
+              </span>
+            </div>
           </div>
         </div>
+        <div v-else class="order-items-empty">
+          <a-empty :image="false" description="暂无商品信息" />
+        </div>
 
-        <div class="order-actions">
-          <a-button type="link" @click="handleViewDetail(order.orderId)">查看详情</a-button>
-          <a-button
-            v-if="order.orderStatus === 0"
-            type="primary"
-            @click="handlePayment(order.orderId)"
-          >
-            去支付
-          </a-button>
-          <a-button
-            v-if="order.orderStatus === 0 || order.orderStatus === 1"
-            danger
-            @click="handleCancelOrder(order.orderId)"
-          >
-            取消订单
-          </a-button>
+        <!-- 订单金额和操作 -->
+        <div class="order-footer">
+          <div class="order-total">
+            <span class="total-label">订单总额：</span>
+            <span class="total-amount">￥{{ order.payAmount?.toFixed(2) || '0.00' }}</span>
+          </div>
+          <div class="order-actions">
+            <a-button type="link" @click="handleViewDetail(order.orderId)">查看详情</a-button>
+            <a-button
+              v-if="order.orderStatus === 0"
+              type="primary"
+              @click="handlePayment(order.orderId)"
+            >
+              去支付
+            </a-button>
+            <a-button
+              v-if="order.orderStatus === 0 || order.orderStatus === 1"
+              danger
+              @click="handleCancelOrder(order.orderId)"
+            >
+              取消订单
+            </a-button>
+          </div>
         </div>
       </div>
     </div>
@@ -104,44 +132,105 @@
     </div>
 
     <!-- 订单详情弹窗 -->
-    <a-modal v-model:open="detailVisible" :footer="null" title="订单详情" width="800px">
+    <a-modal v-model:open="detailVisible" :footer="null" title="订单详情" width="900px">
       <div v-if="detailData" class="order-detail">
-        <a-descriptions :column="2" bordered>
-          <a-descriptions-item label="订单号">{{ detailData.orderId }}</a-descriptions-item>
-          <a-descriptions-item label="订单状态">
-            <a-tag v-if="detailData.orderStatus === 0" color="orange">待支付</a-tag>
-            <a-tag v-else-if="detailData.orderStatus === 1" color="blue">待发货</a-tag>
-            <a-tag v-else-if="detailData.orderStatus === 2" color="cyan">已发货</a-tag>
-            <a-tag v-else-if="detailData.orderStatus === 3" color="green">已完成</a-tag>
-            <a-tag v-else-if="detailData.orderStatus === 4" color="red">已取消</a-tag>
-          </a-descriptions-item>
-          <a-descriptions-item label="订单金额">
-            ￥{{ detailData.payAmount?.toFixed(2) || '0.00' }}
-          </a-descriptions-item>
-          <a-descriptions-item label="支付方式">
-            <span v-if="detailData.payType === 1">微信支付</span>
-            <span v-else-if="detailData.payType === 2">支付宝</span>
-            <span v-else>-</span>
-          </a-descriptions-item>
-          <a-descriptions-item v-if="detailData.address" :span="2" label="收货地址">
-            {{ detailData.address }}
-          </a-descriptions-item>
-          <a-descriptions-item v-if="detailData.remark" :span="2" label="备注">
-            {{ detailData.remark }}
-          </a-descriptions-item>
-          <a-descriptions-item label="创建时间">
-            {{ formatTime(detailData.createTime) }}
-          </a-descriptions-item>
-          <a-descriptions-item v-if="detailData.payTime" label="支付时间">
-            {{ formatTime(detailData.payTime) }}
-          </a-descriptions-item>
-          <a-descriptions-item v-if="detailData.deliveryTime" label="发货时间">
-            {{ formatTime(detailData.deliveryTime) }}
-          </a-descriptions-item>
-          <a-descriptions-item v-if="detailData.completeTime" label="完成时间">
-            {{ formatTime(detailData.completeTime) }}
-          </a-descriptions-item>
-        </a-descriptions>
+        <!-- 订单基本信息 -->
+        <div class="detail-section">
+          <h3 class="section-title">订单信息</h3>
+          <a-descriptions :column="2" bordered>
+            <a-descriptions-item label="订单号">{{ detailData.orderId }}</a-descriptions-item>
+            <a-descriptions-item label="订单状态">
+              <a-tag v-if="detailData.orderStatus === 0" color="orange">待支付</a-tag>
+              <a-tag v-else-if="detailData.orderStatus === 1" color="blue">待发货</a-tag>
+              <a-tag v-else-if="detailData.orderStatus === 2" color="cyan">已发货</a-tag>
+              <a-tag v-else-if="detailData.orderStatus === 3" color="green">已完成</a-tag>
+              <a-tag v-else-if="detailData.orderStatus === 4" color="red">已取消</a-tag>
+            </a-descriptions-item>
+            <a-descriptions-item label="订单金额">
+              ￥{{ detailData.payAmount?.toFixed(2) || '0.00' }}
+            </a-descriptions-item>
+            <a-descriptions-item label="支付方式">
+              <span v-if="detailData.payType === 1" class="pay-type-item">
+                <WechatOutlined class="pay-icon wechat-icon" />
+                微信支付
+              </span>
+              <span v-else-if="detailData.payType === 2" class="pay-type-item">
+                <AlipayOutlined class="pay-icon alipay-icon" />
+                支付宝
+              </span>
+              <span v-else class="pay-type-item">
+                <CloseCircleOutlined class="pay-icon unpaid-icon" />
+                未支付
+              </span>
+            </a-descriptions-item>
+            <a-descriptions-item v-if="detailData.userName" label="收货人">
+              {{ detailData.userName }}
+            </a-descriptions-item>
+            <a-descriptions-item v-if="detailData.address" :span="2" label="收货地址">
+              {{ detailData.address }}
+            </a-descriptions-item>
+            <a-descriptions-item v-if="detailData.remark" :span="2" label="备注">
+              {{ detailData.remark }}
+            </a-descriptions-item>
+          </a-descriptions>
+        </div>
+
+        <!-- 订单商品详情 -->
+        <div
+          v-if="detailData.orderItems && detailData.orderItems.length > 0"
+          class="detail-section"
+        >
+          <h3 class="section-title">商品明细</h3>
+          <div class="detail-items">
+            <div v-for="(item, index) in detailData.orderItems" :key="index" class="detail-item">
+              <div class="detail-item-image">
+                <a-image
+                  :alt="(item as any).productName || '商品图片'"
+                  :height="120"
+                  :preview="true"
+                  :src="(item as any).image || 'https://picsum.photos/120/120?random=' + index"
+                  :width="120"
+                  fallback="https://picsum.photos/120/120?random=1"
+                />
+              </div>
+              <div class="detail-item-info">
+                <div class="detail-item-name">{{ (item as any).productName || '商品名称' }}</div>
+                <div v-if="(item as any).spec" class="detail-item-spec">
+                  规格：{{ (item as any).spec }}
+                </div>
+                <div class="detail-item-meta">
+                  <span>数量：{{ (item as any).quantity || 1 }}</span>
+                  <span>单价：￥{{ ((item as any).price || 0).toFixed(2) }}</span>
+                </div>
+              </div>
+              <div class="detail-item-total">
+                ￥{{ (((item as any).price || 0) * ((item as any).quantity || 1)).toFixed(2) }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 时间信息 -->
+        <div class="detail-section">
+          <h3 class="section-title">时间信息</h3>
+          <a-descriptions :column="2" bordered>
+            <a-descriptions-item label="创建时间">
+              {{ formatTime(detailData.createTime) }}
+            </a-descriptions-item>
+            <a-descriptions-item v-if="detailData.payTime" label="支付时间">
+              {{ formatTime(detailData.payTime) }}
+            </a-descriptions-item>
+            <a-descriptions-item v-if="detailData.deliveryTime" label="发货时间">
+              {{ formatTime(detailData.deliveryTime) }}
+            </a-descriptions-item>
+            <a-descriptions-item v-if="detailData.completeTime" label="完成时间">
+              {{ formatTime(detailData.completeTime) }}
+            </a-descriptions-item>
+            <a-descriptions-item v-if="detailData.refundTime" label="退款时间">
+              {{ formatTime(detailData.refundTime) }}
+            </a-descriptions-item>
+          </a-descriptions>
+        </div>
       </div>
     </a-modal>
   </div>
@@ -150,6 +239,7 @@
 <script lang="ts" setup>
 import { onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
+import { AlipayOutlined, CloseCircleOutlined, WechatOutlined } from '@ant-design/icons-vue'
 import { useRouter } from 'vue-router'
 import { cancel, detail, page } from '@/api/userOrderController'
 import { useLoginUserStore } from '@/stores/loginUser'
@@ -168,7 +258,6 @@ const detailData = ref<API.Order | null>(null)
 const searchParams = reactive<API.OrderQueryRequest>({
   pageNum: 1,
   pageSize: 10,
-  userId: loginUserStore.loginUser.userId, // 只查询当前用户的订单
 })
 
 // 格式化时间
@@ -181,7 +270,6 @@ const formatTime = (time?: string) => {
 const fetchData = async () => {
   loading.value = true
   try {
-    // 确保只查询当前用户的订单
     const requestParams: API.OrderQueryRequest = {
       pageNum: searchParams.pageNum ?? 1,
       pageSize: searchParams.pageSize ?? 10,
@@ -262,14 +350,20 @@ const handleCancelOrder = async (orderId: number | undefined) => {
   }
 }
 
-onMounted(() => {
-  // 确保用户已登录
+onMounted(async () => {
+  try {
+    await loginUserStore.fetchLoginUser()
+  } catch (error) {
+    console.error('获取用户信息失败:', error)
+  }
+
   if (!loginUserStore.loginUser.userId) {
     message.warning('请先登录')
     router.push('/user/login')
     return
   }
-  fetchData()
+
+  await fetchData()
 })
 </script>
 
@@ -278,18 +372,32 @@ onMounted(() => {
   max-width: 1200px;
   margin: 0 auto;
   padding: 24px;
-  background: #fff;
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  background-size: 200% 200%;
+  animation: gradientShift 15s ease infinite;
   min-height: calc(100vh - 64px);
+}
+
+@keyframes gradientShift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
 }
 
 .page-header {
   margin-bottom: 24px;
   padding-bottom: 16px;
-  border-bottom: 2px solid #f0f0f0;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.8);
 }
 
 .page-title {
-  font-size: 24px;
+  font-size: 28px;
   font-weight: 600;
   color: #333;
   margin: 0;
@@ -297,6 +405,10 @@ onMounted(() => {
 
 .search-section {
   margin-bottom: 16px;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
 .loading-container,
@@ -310,29 +422,29 @@ onMounted(() => {
 .order-list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
 }
 
 .order-card {
   background: #fff;
-  border: 1px solid #f0f0f0;
-  border-radius: 8px;
-  padding: 20px;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
   transition: all 0.3s ease;
 }
 
 .order-card:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  border-color: #ff6b9d;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  transform: translateY(-2px);
 }
 
 .order-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 16px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #f0f0f0;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid #f0f0f0;
 }
 
 .order-info {
@@ -352,56 +464,216 @@ onMounted(() => {
   color: #999;
 }
 
-.order-content {
-  margin-bottom: 16px;
+.order-items {
+  margin-bottom: 20px;
 }
 
-.order-amount,
-.order-address,
-.order-remark {
-  margin-bottom: 8px;
-  font-size: 14px;
+.order-item {
+  display: flex;
+  gap: 16px;
+  padding: 16px;
+  margin-bottom: 12px;
+  background: #fafafa;
+  border-radius: 8px;
+  transition: all 0.2s ease;
 }
 
-.order-amount:last-child,
-.order-address:last-child,
-.order-remark:last-child {
+.order-item:hover {
+  background: #f5f5f5;
+}
+
+.order-item:last-child {
   margin-bottom: 0;
 }
 
-.amount-label,
-.address-label,
-.remark-label {
+.item-image {
+  flex-shrink: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f0f0f0;
+}
+
+.item-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.item-title {
+  font-size: 16px;
+  font-weight: 500;
+  color: #333;
+  margin-bottom: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item-spec {
+  font-size: 14px;
+  color: #666;
+  margin-bottom: 8px;
+}
+
+.item-meta {
+  display: flex;
+  gap: 24px;
+  font-size: 14px;
+  color: #999;
+}
+
+.item-quantity,
+.item-price {
   color: #666;
 }
 
-.amount-value {
+.item-total {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 100px;
+}
+
+.total-label {
+  font-size: 12px;
+  color: #999;
+  margin-bottom: 4px;
+}
+
+.total-value {
   font-size: 18px;
   font-weight: 600;
   color: #ff6b9d;
 }
 
-.address-value,
-.remark-value {
-  color: #333;
+.order-items-empty {
+  padding: 40px;
+  text-align: center;
+}
+
+.order-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 16px;
+  border-top: 2px solid #f0f0f0;
+}
+
+.order-total {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.total-label {
+  font-size: 14px;
+  color: #666;
+}
+
+.total-amount {
+  font-size: 24px;
+  font-weight: 600;
+  color: #ff6b9d;
 }
 
 .order-actions {
   display: flex;
   gap: 12px;
-  justify-content: flex-end;
-  padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
 }
 
 .pagination-container {
   margin-top: 24px;
   display: flex;
   justify-content: center;
+  padding: 20px;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 8px;
 }
 
+/* 订单详情弹窗样式 */
 .order-detail {
   padding: 20px 0;
+}
+
+.detail-section {
+  margin-bottom: 32px;
+}
+
+.detail-section:last-child {
+  margin-bottom: 0;
+}
+
+.section-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #ff6b9d;
+}
+
+.detail-items {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.detail-item {
+  display: flex;
+  gap: 16px;
+  padding: 16px;
+  background: #fafafa;
+  border-radius: 8px;
+  border: 1px solid #f0f0f0;
+}
+
+.detail-item-image {
+  flex-shrink: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f0f0f0;
+}
+
+.detail-item-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.detail-item-name {
+  font-size: 16px;
+  font-weight: 500;
+  color: #333;
+  margin-bottom: 8px;
+}
+
+.detail-item-spec {
+  font-size: 14px;
+  color: #666;
+  margin-bottom: 8px;
+}
+
+.detail-item-meta {
+  display: flex;
+  gap: 24px;
+  font-size: 14px;
+  color: #999;
+}
+
+.detail-item-total {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  font-size: 18px;
+  font-weight: 600;
+  color: #ff6b9d;
+  min-width: 100px;
+  justify-content: flex-end;
 }
 
 @media (max-width: 768px) {
@@ -415,6 +687,20 @@ onMounted(() => {
     gap: 12px;
   }
 
+  .order-item {
+    flex-direction: column;
+  }
+
+  .item-total {
+    align-self: flex-end;
+  }
+
+  .order-footer {
+    flex-direction: column;
+    gap: 16px;
+    align-items: stretch;
+  }
+
   .order-actions {
     flex-direction: column;
   }
@@ -422,5 +708,36 @@ onMounted(() => {
   .order-actions .ant-btn {
     width: 100%;
   }
+
+  .detail-item {
+    flex-direction: column;
+  }
+
+  .detail-item-total {
+    align-self: flex-end;
+  }
+}
+
+/* 支付方式图标样式 */
+.pay-type-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pay-icon {
+  font-size: 16px;
+}
+
+.wechat-icon {
+  color: #07c160;
+}
+
+.alipay-icon {
+  color: #1677ff;
+}
+
+.unpaid-icon {
+  color: #999;
 }
 </style>

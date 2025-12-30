@@ -191,9 +191,18 @@
           >¥{{ detailData.payAmount?.toFixed(2) || '0.00' }}
         </a-descriptions-item>
         <a-descriptions-item label="支付方式">
-          <span v-if="detailData.payType === 0">未支付</span>
-          <span v-else-if="detailData.payType === 1">支付宝</span>
-          <span v-else-if="detailData.payType === 2">微信</span>
+          <span v-if="detailData.payType === 0" class="pay-type-item">
+            <CloseCircleOutlined class="pay-icon unpaid-icon" />
+            未支付
+          </span>
+          <span v-else-if="detailData.payType === 1" class="pay-type-item">
+            <AlipayOutlined class="pay-icon alipay-icon" />
+            支付宝
+          </span>
+          <span v-else-if="detailData.payType === 2" class="pay-type-item">
+            <WechatOutlined class="pay-icon wechat-icon" />
+            微信
+          </span>
           <span v-else>-</span>
         </a-descriptions-item>
         <a-descriptions-item :span="2" label="收货地址"
@@ -242,10 +251,12 @@ import { complete, delivery, forcedCancel, pageAll } from '@/api/adminOrderContr
 import { detail } from '@/api/userOrderController'
 import { message, Modal } from 'ant-design-vue'
 import {
+  AlipayOutlined,
   CheckCircleOutlined,
   CloseCircleOutlined,
   EyeOutlined,
   SendOutlined,
+  WechatOutlined,
 } from '@ant-design/icons-vue'
 import dayjs, { type Dayjs } from 'dayjs'
 
@@ -555,5 +566,28 @@ onMounted(() => {
   padding: 24px;
   background: white;
   margin-top: 16px;
+}
+
+/* 支付方式图标样式 */
+.pay-type-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pay-icon {
+  font-size: 16px;
+}
+
+.wechat-icon {
+  color: #07c160;
+}
+
+.alipay-icon {
+  color: #1677ff;
+}
+
+.unpaid-icon {
+  color: #999;
 }
 </style>

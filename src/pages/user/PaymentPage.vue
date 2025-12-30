@@ -158,11 +158,10 @@ import {
   CloseOutlined,
   WechatOutlined,
 } from '@ant-design/icons-vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { cancel, detail, payment } from '@/api/userOrderController'
 
 const router = useRouter()
-const route = useRoute()
 
 const loading = ref(false)
 const paying = ref(false)
@@ -172,7 +171,8 @@ const paymentSuccessVisible = ref(false)
 
 // 获取订单ID（从路由参数或query中获取）
 const orderId = computed(() => {
-  const id = route.params.orderId || route.query.orderId
+  const currentRoute = router.currentRoute.value
+  const id = currentRoute.params.orderId || currentRoute.query.orderId
   return id ? Number(id) : null
 })
 

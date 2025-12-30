@@ -117,7 +117,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import { ShoppingCartOutlined } from '@ant-design/icons-vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import FloatingCart from '@/components/FloatingCart.vue'
 import { listFirstLevelCategories } from '@/api/commodityCategoryController'
 import { listCommodityByPage } from '@/api/commodityController'
@@ -126,7 +126,6 @@ import { directBuy } from '@/api/userOrderController'
 import { useLoginUserStore } from '@/stores/loginUser'
 
 const router = useRouter()
-const route = useRoute()
 const loginUserStore = useLoginUserStore()
 const floatingCartRef = ref<InstanceType<typeof FloatingCart>>()
 
@@ -278,7 +277,12 @@ const handleBuyNow = async (commodity: API.CommodityInfoVo) => {
       quantity: 1,
     })
     if (res.data.code === 0 && res.data.data) {
-      message.success('订单创建成功')
+      // 检查是否有缺货商品
+      if (res.data.data.outOfStockIds && res.data.data.outOfStockIds.length > 0) {
+        message.warning('部分商品缺货，订单已创建但未包含缺货商品')
+      } else {
+        message.success('订单创建成功')
+      }
       if (res.data.data.orderId) {
         router.push(`/user/payment?orderId=${res.data.data.orderId}`)
       } else {
@@ -307,7 +311,7 @@ onMounted(async () => {
   }
 
   // 从路由参数获取初始筛选条件
-  const categoryId = route.query.categoryId
+  const categoryId = router.currentRoute.value.query.categoryId
   if (categoryId) {
     searchParams.categoryId = Number(categoryId)
   }

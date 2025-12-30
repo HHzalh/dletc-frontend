@@ -22,20 +22,20 @@
 
 <script lang="ts" setup>
 import { computed, onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { listFirstLevelCategories } from '@/api/commodityCategoryController'
 
 const router = useRouter()
-const route = useRoute()
 const categories = ref<API.CommodityCategory[]>([])
 
 // 当前激活的导航项
 const activeKey = computed(() => {
-  if (route.path === '/') {
-    const categoryId = route.query.categoryId as string
+  const currentRoute = router.currentRoute.value
+  if (currentRoute.path === '/') {
+    const categoryId = currentRoute.query.categoryId as string
     return categoryId || 'home'
   }
-  if (route.path === '/commodities') {
+  if (currentRoute.path === '/commodities') {
     return 'all'
   }
   return 'home'

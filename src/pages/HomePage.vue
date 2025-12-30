@@ -80,7 +80,7 @@
 import { onMounted, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import { ShoppingCartOutlined } from '@ant-design/icons-vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import HomeCarousel from '@/components/HomeCarousel.vue'
 import FloatingCart from '@/components/FloatingCart.vue'
 import CategoryNav from '@/components/CategoryNav.vue'
@@ -99,7 +99,6 @@ interface CategoryWithCommodities extends CommodityCategory {
 
 const categories = ref<CategoryWithCommodities[]>([])
 const router = useRouter()
-const route = useRoute()
 const loginUserStore = useLoginUserStore()
 const floatingCartRef = ref<InstanceType<typeof FloatingCart>>()
 
@@ -147,7 +146,12 @@ const handleBuyNow = async (commodity: CommodityInfoVo) => {
       quantity: 1,
     })
     if (res.data.code === 0 && res.data.data) {
-      message.success('订单创建成功')
+      // 检查是否有缺货商品
+      if (res.data.data.outOfStockIds && res.data.data.outOfStockIds.length > 0) {
+        message.warning('部分商品缺货，订单已创建但未包含缺货商品')
+      } else {
+        message.success('订单创建成功')
+      }
       // 跳转到支付页面
       if (res.data.data.orderId) {
         router.push(`/user/payment?orderId=${res.data.data.orderId}`)
@@ -236,7 +240,7 @@ onMounted(async () => {
   await loadCategories()
 
   // 如果路由中有 categoryId 参数，滚动到对应分类
-  const categoryId = route.query.categoryId as string
+  const categoryId = router.currentRoute.value.query.categoryId as string
   if (categoryId) {
     setTimeout(() => {
       const element = document.getElementById(`category-${categoryId}`)
