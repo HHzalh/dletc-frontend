@@ -1,14 +1,22 @@
 <template>
   <main class="home-page">
-    <!-- 轮播图区域 -->
-    <div class="carousel-section">
-      <HomeCarousel />
+    <!-- 分类导航和轮播图容器 -->
+    <div class="nav-carousel-wrapper">
+      <!-- 分类导航 -->
+      <div class="category-nav-wrapper">
+        <CategoryNav />
+      </div>
+      <!-- 轮播图区域 -->
+      <div class="carousel-section">
+        <HomeCarousel />
+      </div>
     </div>
 
     <!-- 商品分类和商品展示区域 -->
     <div class="content-section">
       <div
         v-for="(category, index) in categories"
+        :id="`category-${category.id}`"
         :key="category.id"
         :class="`category-gradient-${(index % 4) + 1}`"
         class="category-section"
@@ -72,9 +80,10 @@
 import { onMounted, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import { ShoppingCartOutlined } from '@ant-design/icons-vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import HomeCarousel from '@/components/HomeCarousel.vue'
 import FloatingCart from '@/components/FloatingCart.vue'
+import CategoryNav from '@/components/CategoryNav.vue'
 import { listFirstLevelCategories } from '@/api/commodityCategoryController'
 import { listCommodityByPage } from '@/api/commodityController'
 import { addOrUpdate } from '@/api/shoppingCartController'
@@ -90,6 +99,7 @@ interface CategoryWithCommodities extends CommodityCategory {
 
 const categories = ref<CategoryWithCommodities[]>([])
 const router = useRouter()
+const route = useRoute()
 const loginUserStore = useLoginUserStore()
 const floatingCartRef = ref<InstanceType<typeof FloatingCart>>()
 
@@ -223,7 +233,18 @@ onMounted(async () => {
   } catch (error) {
     // 未登录时忽略错误
   }
-  loadCategories()
+  await loadCategories()
+
+  // 如果路由中有 categoryId 参数，滚动到对应分类
+  const categoryId = route.query.categoryId as string
+  if (categoryId) {
+    setTimeout(() => {
+      const element = document.getElementById(`category-${categoryId}`)
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }
+    }, 500)
+  }
 })
 </script>
 
@@ -263,6 +284,16 @@ onMounted(async () => {
   }
 }
 
+/* 分类导航区域 */
+.category-nav-wrapper {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 20px;
+  position: relative;
+  z-index: 10;
+}
+
 /* 轮播图区域 */
 .carousel-section {
   width: 100%;
@@ -270,6 +301,15 @@ onMounted(async () => {
   margin: 0 auto;
   background: transparent;
   padding: 20px 20px 0 20px;
+  position: relative;
+  z-index: 1;
+}
+
+/* 导航和轮播图容器 */
+.nav-carousel-wrapper {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
   position: relative;
   z-index: 1;
 }

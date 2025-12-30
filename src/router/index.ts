@@ -10,6 +10,7 @@ import OrderManagePage from '@/pages/admin/OrderManagePage.vue'
 import UserProfilePage from '@/pages/user/UserProfilePage.vue'
 import PaymentPage from '@/pages/user/PaymentPage.vue'
 import UserOrderPage from '@/pages/user/UserOrderPage.vue'
+import CommodityListPage from '@/pages/CommodityListPage.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -68,6 +69,11 @@ const router = createRouter({
       path: '/user/orders',
       name: '个人订单',
       component: UserOrderPage,
+    },
+    {
+      path: '/commodities',
+      name: '全部鲜花',
+      component: CommodityListPage,
     },
   ],
 })
