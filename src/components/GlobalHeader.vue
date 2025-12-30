@@ -34,6 +34,10 @@
                     <UserOutlined />
                     个人中心
                   </a-menu-item>
+                  <a-menu-item @click="router.push('/user/orders')">
+                    <OrderedListOutlined />
+                    个人订单
+                  </a-menu-item>
                   <a-menu-item @click="doLogout">
                     <LogoutOutlined />
                     退出登录
@@ -58,7 +62,12 @@ import { useRouter } from 'vue-router'
 import { type MenuProps, message } from 'ant-design-vue'
 import { useLoginUserStore } from '@/stores/loginUser'
 import { userLogout } from '@/api/userController'
-import { HomeOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons-vue'
+import {
+  HomeOutlined,
+  LogoutOutlined,
+  OrderedListOutlined,
+  UserOutlined,
+} from '@ant-design/icons-vue'
 
 const loginUserStore = useLoginUserStore()
 const router = useRouter()

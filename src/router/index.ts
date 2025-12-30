@@ -8,6 +8,8 @@ import CommodityManagePage from '@/pages/admin/CommodityManagePage.vue'
 import CommodityCategoryManagePage from '@/pages/admin/CommodityCategoryManagePage.vue'
 import OrderManagePage from '@/pages/admin/OrderManagePage.vue'
 import UserProfilePage from '@/pages/user/UserProfilePage.vue'
+import PaymentPage from '@/pages/user/PaymentPage.vue'
+import UserOrderPage from '@/pages/user/UserOrderPage.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -56,6 +58,16 @@ const router = createRouter({
       path: '/user/profile',
       name: '个人中心',
       component: UserProfilePage,
+    },
+    {
+      path: '/user/payment',
+      name: '支付',
+      component: PaymentPage,
+    },
+    {
+      path: '/user/orders',
+      name: '个人订单',
+      component: UserOrderPage,
     },
   ],
 })

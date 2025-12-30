@@ -131,12 +131,20 @@
         </template>
         <template v-else-if="column.key === 'action'">
           <a-space>
-            <a-button type="link" @click="showDetailModal(record.orderId)">详情</a-button>
+            <a-button type="link" @click="showDetailModal(record.orderId)">
+              <template #icon>
+                <EyeOutlined />
+              </template>
+              详情
+            </a-button>
             <a-button
               v-if="record.orderStatus === 1"
               type="link"
               @click="handleDelivery(record.orderId)"
             >
+              <template #icon>
+                <SendOutlined />
+              </template>
               发货
             </a-button>
             <a-button
@@ -144,6 +152,9 @@
               type="link"
               @click="handleComplete(record.orderId)"
             >
+              <template #icon>
+                <CheckCircleOutlined />
+              </template>
               完成
             </a-button>
             <a-button
@@ -152,6 +163,9 @@
               type="link"
               @click="handleCancel(record.orderId)"
             >
+              <template #icon>
+                <CloseCircleOutlined />
+              </template>
               取消
             </a-button>
           </a-space>
@@ -227,6 +241,12 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { complete, delivery, forcedCancel, pageAll } from '@/api/adminOrderController'
 import { detail } from '@/api/userOrderController'
 import { message, Modal } from 'ant-design-vue'
+import {
+  CheckCircleOutlined,
+  CloseCircleOutlined,
+  EyeOutlined,
+  SendOutlined,
+} from '@ant-design/icons-vue'
 import dayjs, { type Dayjs } from 'dayjs'
 
 const columns = [

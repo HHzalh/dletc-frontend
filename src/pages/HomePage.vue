@@ -28,16 +28,15 @@
             :key="commodity.id"
             :class="`border-color-${(index % 8) + 1}`"
             class="commodity-card"
-            @click="handleCommodityClick(commodity)"
           >
-            <div class="commodity-image-wrapper">
+            <div class="commodity-image-wrapper" @click="handleCommodityClick(commodity)">
               <img
                 :alt="commodity.name"
                 :src="commodity.imageUrl || 'https://picsum.photos/300/300?random=' + commodity.id"
                 class="commodity-image"
               />
             </div>
-            <div class="commodity-info">
+            <div class="commodity-info" @click="handleCommodityClick(commodity)">
               <h3 class="commodity-title">{{ commodity.name }}</h3>
               <p v-if="commodity.commoditySpec" class="commodity-spec">
                 {{ commodity.commoditySpec }}
@@ -47,19 +46,40 @@
                 <span class="price-value">{{ commodity.price?.toFixed(2) || '0.00' }}</span>
               </div>
             </div>
+            <div class="commodity-actions">
+              <a-button class="action-btn add-cart-btn" @click.stop="handleAddToCart(commodity)">
+                <ShoppingCartOutlined />
+                加入购物车
+              </a-button>
+              <a-button
+                class="action-btn buy-now-btn"
+                type="primary"
+                @click.stop="handleBuyNow(commodity)"
+              >
+                立即购买
+              </a-button>
+            </div>
           </div>
         </div>
       </div>
     </div>
+    <!-- 悬浮购物车 -->
+    <FloatingCart ref="floatingCartRef" />
   </main>
 </template>
 
 <script lang="ts" setup>
 import { onMounted, ref } from 'vue'
 import { message } from 'ant-design-vue'
+import { ShoppingCartOutlined } from '@ant-design/icons-vue'
+import { useRouter } from 'vue-router'
 import HomeCarousel from '@/components/HomeCarousel.vue'
+import FloatingCart from '@/components/FloatingCart.vue'
 import { listFirstLevelCategories } from '@/api/commodityCategoryController'
 import { listCommodityByPage } from '@/api/commodityController'
+import { addOrUpdate } from '@/api/shoppingCartController'
+import { directBuy } from '@/api/userOrderController'
+import { useLoginUserStore } from '@/stores/loginUser'
 // 类型定义在全局命名空间 API 中，无需导入
 
 // 分类数据（包含该分类下的商品）
@@ -69,6 +89,68 @@ interface CategoryWithCommodities extends CommodityCategory {
 }
 
 const categories = ref<CategoryWithCommodities[]>([])
+const router = useRouter()
+const loginUserStore = useLoginUserStore()
+const floatingCartRef = ref<InstanceType<typeof FloatingCart>>()
+
+// 检查登录状态
+const checkLogin = (): boolean => {
+  return !!(loginUserStore.loginUser && loginUserStore.loginUser.userId)
+}
+
+// 加入购物车
+const handleAddToCart = async (commodity: CommodityInfoVo) => {
+  if (!checkLogin()) {
+    message.warning('请先登录')
+    router.push(`/user/login?redirect=${router.currentRoute.value.fullPath}`)
+    return
+  }
+
+  try {
+    const res = await addOrUpdate({
+      productId: commodity.id,
+      quantity: 1,
+    })
+    if (res.data.code === 0) {
+      message.success('已加入购物车')
+      // 刷新悬浮购物车数量
+      floatingCartRef.value?.refresh()
+    } else {
+      message.error(res.data.message || '加入购物车失败')
+    }
+  } catch (error) {
+    message.error('加入购物车失败')
+  }
+}
+
+// 立即购买
+const handleBuyNow = async (commodity: CommodityInfoVo) => {
+  if (!checkLogin()) {
+    message.warning('请先登录')
+    router.push(`/user/login?redirect=${router.currentRoute.value.fullPath}`)
+    return
+  }
+
+  try {
+    const res = await directBuy({
+      productId: commodity.id,
+      quantity: 1,
+    })
+    if (res.data.code === 0 && res.data.data) {
+      message.success('订单创建成功')
+      // 跳转到支付页面
+      if (res.data.data.orderId) {
+        router.push(`/user/payment?orderId=${res.data.data.orderId}`)
+      } else {
+        router.push('/')
+      }
+    } else {
+      message.error(res.data.message || '购买失败')
+    }
+  } catch (error) {
+    message.error('购买失败')
+  }
+}
 
 // 加载分类数据
 const loadCategories = async () => {
@@ -124,39 +206,7 @@ const loadCategories = async () => {
   } catch (error) {
     console.error('加载分类数据失败:', error)
     message.error('加载分类数据失败')
-    // 使用模拟数据作为降级方案
-    loadMockData()
   }
-}
-
-// 加载模拟数据（降级方案）
-const loadMockData = () => {
-  categories.value = [
-    {
-      id: 1,
-      name: '爱情鲜花',
-      subtitle: '选取优质花材，每一束都是精心制作',
-      commodities: generateMockCommodities(8, 1),
-    },
-    {
-      id: 2,
-      name: '友情鲜花',
-      subtitle: '精美花束，传递浓浓深情',
-      commodities: generateMockCommodities(8, 2),
-    },
-    {
-      id: 3,
-      name: '商业鲜花',
-      subtitle: '合作庆典时刻，提供多样化的庆典花艺方案',
-      commodities: generateMockCommodities(8, 3),
-    },
-    {
-      id: 4,
-      name: '永生花',
-      subtitle: '采用先进的保存技术，见证爱情的每一个甜蜜瞬间',
-      commodities: generateMockCommodities(8, 4),
-    },
-  ]
 }
 
 // 处理商品点击事件
@@ -166,7 +216,13 @@ const handleCommodityClick = (commodity: CommodityInfoVo) => {
   // router.push(`/commodity/${commodity.id}`)
 }
 
-onMounted(() => {
+onMounted(async () => {
+  // 尝试获取登录用户信息
+  try {
+    await loginUserStore.fetchLoginUser()
+  } catch (error) {
+    // 未登录时忽略错误
+  }
   loadCategories()
 })
 </script>
@@ -414,6 +470,7 @@ onMounted(() => {
   overflow: hidden;
   background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
   position: relative;
+  cursor: pointer;
 }
 
 .commodity-image {
@@ -433,6 +490,45 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   background: #fff;
+  cursor: pointer;
+}
+
+.commodity-actions {
+  padding: 0 20px 20px 20px;
+  display: flex;
+  gap: 12px;
+  background: #fff;
+}
+
+.action-btn {
+  flex: 1;
+  height: 40px;
+  border-radius: 8px;
+  font-weight: 500;
+  transition: all 0.3s ease;
+}
+
+.add-cart-btn {
+  background: #f5f5f5;
+  border-color: #d9d9d9;
+  color: #333;
+}
+
+.add-cart-btn:hover {
+  background: #e6f7ff;
+  border-color: #ff6b9d;
+  color: #ff6b9d;
+}
+
+.buy-now-btn {
+  background: linear-gradient(135deg, #ff6b9d 0%, #ff8fab 100%);
+  border: none;
+}
+
+.buy-now-btn:hover {
+  background: linear-gradient(135deg, #ff8fab 0%, #ff6b9d 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(255, 107, 157, 0.4);
 }
 
 .commodity-title {
