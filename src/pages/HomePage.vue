@@ -60,7 +60,7 @@ import { message } from 'ant-design-vue'
 import HomeCarousel from '@/components/HomeCarousel.vue'
 import { listFirstLevelCategories } from '@/api/commodityCategoryController'
 import { listCommodityByPage } from '@/api/commodityController'
-import type { CommodityCategory, CommodityInfoVo } from '@/api/typings.d'
+// 类型定义在全局命名空间 API 中，无需导入
 
 // 分类数据（包含该分类下的商品）
 interface CategoryWithCommodities extends CommodityCategory {
@@ -158,7 +158,6 @@ const loadMockData = () => {
     },
   ]
 }
-
 
 // 处理商品点击事件
 const handleCommodityClick = (commodity: CommodityInfoVo) => {

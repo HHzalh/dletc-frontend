@@ -77,8 +77,8 @@ import {
   deleteUsingPost,
   listAll,
   listFirstLevelCategories,
-  update1,
-} from '@/api/commodityCategoryController.ts'
+  update,
+} from '@/api/commodityCategoryController'
 import { message } from 'ant-design-vue'
 import dayjs from 'dayjs'
 
@@ -240,7 +240,7 @@ const handleSubmit = async () => {
         name: formState.name,
         parentId: formState.parentId,
       }
-      const res = await update1(updateData)
+      const res = await update(updateData)
       if (res.data.code === 0) {
         message.success('修改成功')
         modalVisible.value = false

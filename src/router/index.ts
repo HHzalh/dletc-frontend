@@ -6,6 +6,7 @@ import UserFindPasswordPage from '@/pages/user/UserFindPasswordPage.vue'
 import UserManagePage from '@/pages/admin/UserManagePage.vue'
 import CommodityManagePage from '@/pages/admin/CommodityManagePage.vue'
 import CommodityCategoryManagePage from '@/pages/admin/CommodityCategoryManagePage.vue'
+import OrderManagePage from '@/pages/admin/OrderManagePage.vue'
 import UserProfilePage from '@/pages/user/UserProfilePage.vue'
 
 const router = createRouter({
@@ -45,6 +46,11 @@ const router = createRouter({
       path: '/admin/commodityCategoryManage',
       name: '商品分类管理',
       component: CommodityCategoryManagePage,
+    },
+    {
+      path: '/admin/orderManage',
+      name: '订单管理',
+      component: OrderManagePage,
     },
     {
       path: '/user/profile',

@@ -51,6 +51,12 @@ declare namespace API {
     message?: string
   }
 
+  type BaseResponseListString = {
+    code?: number
+    data?: string[]
+    message?: string
+  }
+
   type BaseResponseLong = {
     code?: number
     data?: number
@@ -182,6 +188,10 @@ declare namespace API {
     inventory?: number
   }
 
+  type completeParams = {
+    orderId: number
+  }
+
   type deleteCommodityByIdParams = {
     id: string
   }
@@ -194,6 +204,10 @@ declare namespace API {
     id: number
   }
 
+  type deliveryParams = {
+    orderId: number
+  }
+
   type detailParams = {
     id: number
   }
@@ -201,6 +215,10 @@ declare namespace API {
   type FindPasswordRequest = {
     phone?: string
     email?: string
+  }
+
+  type forcedCancelParams = {
+    orderId: number
   }
 
   type getById1Params = {
@@ -237,9 +255,35 @@ declare namespace API {
     orderItems?: OrderItem[]
   }
 
+  type OrderDirectBuyRequest = {
+    productId?: string
+    quantity?: number
+    remark?: string
+    payType?: number
+  }
+
   type OrderItem = {
     column?: string
     asc?: boolean
+  }
+
+  type OrderQueryRequest = {
+    pageNum?: number
+    pageSize?: number
+    sortField?: string
+    sortOrder?: string
+    orderId?: number
+    userId?: string
+    orderStatus?: number
+    minPrice?: number
+    maxPrice?: number
+    beginTime?: string
+    endTime?: string
+  }
+
+  type OrderSubmitRequest = {
+    shoppingCartIds?: number[]
+    remark?: string
   }
 
   type OrderVo = {
@@ -291,6 +335,7 @@ declare namespace API {
 
   type paymentParams = {
     orderId: number
+    payType: number
   }
 
   type repetitionParams = {
@@ -320,10 +365,6 @@ declare namespace API {
   type ShoppingCartDTO = {
     productId?: string
     quantity?: number
-  }
-
-  type submitParams = {
-    remark: string
   }
 
   type updateCommodityImageParams = {

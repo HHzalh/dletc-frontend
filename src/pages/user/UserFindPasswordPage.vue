@@ -166,7 +166,7 @@
 <script lang="ts" setup>
 import { reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
-import { findPassword, resetPassword } from '@/api/userController.ts'
+import { findPassword, resetPassword } from '@/api/userController'
 import { useRouter } from 'vue-router'
 import { LockOutlined, MailOutlined, SafetyOutlined, UserOutlined } from '@ant-design/icons-vue'
 

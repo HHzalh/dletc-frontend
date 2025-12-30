@@ -91,7 +91,7 @@
 
 <script lang="ts" setup>
 import { useRouter } from 'vue-router'
-import { userRegister } from '@/api/userController.ts'
+import { userRegister } from '@/api/userController'
 import { message } from 'ant-design-vue'
 import { reactive, ref } from 'vue'
 import { LockOutlined, UserOutlined } from '@ant-design/icons-vue'

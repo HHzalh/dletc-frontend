@@ -76,7 +76,7 @@ export async function listSecondLevelCategories(
 }
 
 /** 此处后端没有提供注释 POST /commodity/category/update */
-export async function update1(
+export async function update(
   body: API.CommodityCategoryUpdateRequest,
   options?: { [key: string]: any },
 ) {

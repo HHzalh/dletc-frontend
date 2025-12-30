@@ -56,8 +56,8 @@
 import { computed, h, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { type MenuProps, message } from 'ant-design-vue'
-import { useLoginUserStore } from '@/stores/loginUser.ts'
-import { userLogout } from '@/api/userController.ts'
+import { useLoginUserStore } from '@/stores/loginUser'
+import { userLogout } from '@/api/userController'
 import { HomeOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons-vue'
 
 const loginUserStore = useLoginUserStore()
@@ -91,6 +91,11 @@ const originItems = [
     key: '/admin/commodityCategoryManage',
     label: '商品分类管理',
     title: '商品分类管理',
+  },
+  {
+    key: '/admin/orderManage',
+    label: '订单管理',
+    title: '订单管理',
   },
   {
     key: 'others',

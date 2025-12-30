@@ -37,13 +37,13 @@
       </a-form-item>
       <a-form-item label="最大价格">
         <a-input-number
-          :value="maxPriceDisplayValue"
           :min="0"
           :precision="2"
+          :value="maxPriceDisplayValue"
           placeholder="最大价格（默认无限大）"
           style="width: 150px"
-          @change="handleMaxPriceChange"
           @blur="handleMaxPriceBlur"
+          @change="handleMaxPriceChange"
         />
       </a-form-item>
       <a-form-item>
@@ -255,9 +255,6 @@
 </template>
 <script lang="ts" setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-
-// 默认最大价格常量
-const DEFAULT_MAX_PRICE = 999999999999.99
 import {
   addCommodity,
   deleteCommodityById,
@@ -265,11 +262,14 @@ import {
   listCommodityByPage,
   updateCommodity,
   updateCommodityImage,
-} from '@/api/commodityController.ts'
-import { listAll } from '@/api/commodityCategoryController.ts'
+} from '@/api/commodityController'
+import { listAll } from '@/api/commodityCategoryController'
 import { message, type UploadProps } from 'ant-design-vue'
 import { UploadOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
+
+// 默认最大价格常量
+const DEFAULT_MAX_PRICE = 999999999999.99
 
 const columns = [
   {
@@ -364,7 +364,14 @@ const imageUploading = ref(false)
 const detailData = ref<API.CommodityInfoVo | null>(null)
 
 // 表单数据
-const formState = reactive<Partial<API.CommodityUpdateRequest & { imageFile?: File }>>({
+const formState = reactive<
+  Partial<
+    API.CommodityUpdateRequest & {
+      imageFile?: File
+      imageUrl?: string
+    }
+  >
+>({
   id: undefined,
   name: '',
   title: '',
@@ -390,13 +397,13 @@ const fetchData = async () => {
   if (searchParams.maxPrice === undefined || searchParams.maxPrice === null) {
     searchParams.maxPrice = DEFAULT_MAX_PRICE
   }
-  
+
   // 构建请求参数
   const requestParams: API.CommodityQueryRequest = {
     pageNum: searchParams.pageNum ?? 1,
     pageSize: searchParams.pageSize ?? 10,
   }
-  
+
   // 添加搜索条件
   if (searchParams.id) requestParams.id = searchParams.id
   if (searchParams.name) requestParams.name = searchParams.name
@@ -406,14 +413,14 @@ const fetchData = async () => {
   if (searchParams.status !== undefined && searchParams.status !== null) {
     requestParams.status = searchParams.status
   }
-  
+
   // 添加价格区间（maxPrice 总是有值，minPrice 可选）
   if (searchParams.minPrice !== undefined && searchParams.minPrice !== null) {
     requestParams.minPrice = searchParams.minPrice
   }
   // maxPrice 总是有值（默认值或用户输入的值）
   requestParams.maxPrice = searchParams.maxPrice
-  
+
   const res = await listCommodityByPage(requestParams)
   if (res.data.code === 0 && res.data.data) {
     data.value = res.data.data.records ?? []
