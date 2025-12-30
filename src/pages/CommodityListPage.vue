@@ -37,11 +37,28 @@
         <a-button style="margin-left: 12px" @click="handleReset">重置</a-button>
       </div>
       <div class="filter-right">
-        <a-radio-group v-model:value="sortType" @change="handleSortChange">
-          <a-radio-button value="popularity">人气</a-radio-button>
-          <a-radio-button value="sales">销量</a-radio-button>
-          <a-radio-button value="price">价格</a-radio-button>
-        </a-radio-group>
+        <div class="sort-buttons">
+          <a-button
+            :type="sortType === 'sales' ? 'primary' : 'default'"
+            @click="handleSortClick('sales')"
+          >
+            销量
+            <template v-if="sortType === 'sales'">
+              <ArrowUpOutlined v-if="sortOrder === 'asc'" />
+              <ArrowDownOutlined v-else />
+            </template>
+          </a-button>
+          <a-button
+            :type="sortType === 'price' ? 'primary' : 'default'"
+            @click="handleSortClick('price')"
+          >
+            价格
+            <template v-if="sortType === 'price'">
+              <ArrowUpOutlined v-if="sortOrder === 'asc'" />
+              <ArrowDownOutlined v-else />
+            </template>
+          </a-button>
+        </div>
         <span class="product-count">{{ total }}件商品</span>
       </div>
     </div>
@@ -55,13 +72,14 @@
       <a-empty description="暂无商品" />
     </div>
 
-    <div v-else class="commodity-list">
-      <div
-        v-for="(commodity, index) in data"
-        :key="commodity.id"
-        :class="`border-color-${(index % 8) + 1}`"
-        class="commodity-card"
-      >
+    <div v-else class="commodity-list-wrapper">
+      <div class="commodity-list">
+        <div
+          v-for="(commodity, index) in data"
+          :key="commodity.id"
+          :class="`border-color-${(index % 8) + 1}`"
+          class="commodity-card"
+        >
         <div class="commodity-image-wrapper" @click="handleCommodityClick(commodity)">
           <img
             :alt="commodity.name"
@@ -92,6 +110,7 @@
             立即购买
           </a-button>
         </div>
+        </div>
       </div>
     </div>
 
@@ -114,9 +133,9 @@
 </template>
 
 <script lang="ts" setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
-import { ShoppingCartOutlined } from '@ant-design/icons-vue'
+import { ShoppingCartOutlined, ArrowUpOutlined, ArrowDownOutlined } from '@ant-design/icons-vue'
 import { useRouter } from 'vue-router'
 import FloatingCart from '@/components/FloatingCart.vue'
 import { listFirstLevelCategories } from '@/api/commodityCategoryController'
@@ -130,11 +149,37 @@ const loginUserStore = useLoginUserStore()
 const floatingCartRef = ref<InstanceType<typeof FloatingCart>>()
 
 const loading = ref(false)
-const data = ref<API.CommodityInfoVo[]>([])
+const rawData = ref<API.CommodityInfoVo[]>([]) // 原始数据
 const total = ref(0)
 const categoryList = ref<API.CommodityCategory[]>([])
 const priceRange = ref<string | undefined>(undefined)
-const sortType = ref<string>('popularity')
+const sortType = ref<string | null>(null) // 当前排序字段：'sales' 或 'price'
+const sortOrder = ref<'asc' | 'desc'>('asc') // 排序方向：'asc' 升序 或 'desc' 降序
+
+// 计算排序后的数据
+const data = computed(() => {
+  if (!sortType.value) {
+    return rawData.value
+  }
+
+  const sorted = [...rawData.value]
+  
+  if (sortType.value === 'sales') {
+    sorted.sort((a, b) => {
+      const salesA = a.sales || 0
+      const salesB = b.sales || 0
+      return sortOrder.value === 'asc' ? salesA - salesB : salesB - salesA
+    })
+  } else if (sortType.value === 'price') {
+    sorted.sort((a, b) => {
+      const priceA = a.price || 0
+      const priceB = b.price || 0
+      return sortOrder.value === 'asc' ? priceA - priceB : priceB - priceA
+    })
+  }
+
+  return sorted
+})
 
 // 搜索条件
 const searchParams = reactive<API.CommodityQueryRequest>({
@@ -182,18 +227,22 @@ const fetchData = async () => {
       requestParams.maxPrice = max === 999999 ? undefined : max
     }
 
-    // 添加排序
-    if (sortType.value === 'sales') {
-      requestParams.sortField = 'sales'
-      requestParams.sortOrder = 'desc'
-    } else if (sortType.value === 'price') {
-      requestParams.sortField = 'price'
-      requestParams.sortOrder = 'asc'
-    }
+    // 不传递排序参数给后端，在前端排序
 
     const res = await listCommodityByPage(requestParams)
     if (res.data.code === 0 && res.data.data) {
-      data.value = res.data.data.records ?? []
+      let records = res.data.data.records ?? []
+      
+      // 前端价格筛选（如果后端不支持）
+      if (priceRange.value) {
+        const [min, max] = priceRange.value.split('-').map(Number)
+        records = records.filter((item) => {
+          const price = item.price || 0
+          return price >= min && (max === 999999 || price <= max)
+        })
+      }
+      
+      rawData.value = records
       total.value = res.data.data.total ?? 0
     } else {
       message.error('加载商品列表失败，' + (res.data.message || '未知错误'))
@@ -217,17 +266,25 @@ const handlePriceRangeChange = () => {
   fetchData()
 }
 
-// 排序变化
-const handleSortChange = () => {
-  searchParams.pageNum = 1
-  fetchData()
+// 排序点击处理（前端排序，不需要重新请求数据）
+const handleSortClick = (field: 'sales' | 'price') => {
+  if (sortType.value === field) {
+    // 如果点击的是当前排序字段，切换升序/降序
+    sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc'
+  } else {
+    // 如果点击的是新字段，设置为该字段，默认升序
+    sortType.value = field
+    sortOrder.value = 'asc'
+  }
+  // 前端排序，不需要重新请求数据，computed 会自动更新
 }
 
 // 重置筛选
 const handleReset = () => {
   searchParams.categoryId = undefined
   priceRange.value = undefined
-  sortType.value = 'popularity'
+  sortType.value = null
+  sortOrder.value = 'asc'
   searchParams.pageNum = 1
   fetchData()
 }
@@ -324,14 +381,26 @@ onMounted(async () => {
 <style scoped>
 .commodity-list-page {
   width: 100%;
-  max-width: 1400px;
-  margin: 0 auto;
   padding: 24px 20px;
-  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 50%, #f5f7fa 100%);
   background-size: 200% 200%;
   animation: gradientShift 15s ease infinite;
   min-height: calc(100vh - 64px);
   position: relative;
+}
+
+.commodity-list-page::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background:
+    radial-gradient(circle at 20% 50%, rgba(255, 107, 157, 0.1) 0%, transparent 50%),
+    radial-gradient(circle at 80% 80%, rgba(255, 143, 171, 0.1) 0%, transparent 50%),
+    radial-gradient(circle at 40% 20%, rgba(195, 207, 226, 0.1) 0%, transparent 50%);
+  pointer-events: none;
 }
 
 @keyframes gradientShift {
@@ -350,6 +419,11 @@ onMounted(async () => {
   text-align: center;
   margin-bottom: 32px;
   padding: 40px 0;
+  position: relative;
+  z-index: 1;
+  max-width: 1400px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .page-title {
@@ -374,6 +448,11 @@ onMounted(async () => {
   background: rgba(255, 255, 255, 0.9);
   border-radius: 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  position: relative;
+  z-index: 1;
+  max-width: 1400px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .filter-left {
@@ -393,6 +472,17 @@ onMounted(async () => {
   gap: 16px;
 }
 
+.sort-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.sort-buttons .ant-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .product-count {
   font-size: 14px;
   color: #666;
@@ -404,6 +494,13 @@ onMounted(async () => {
   justify-content: center;
   align-items: center;
   min-height: 400px;
+}
+
+.commodity-list-wrapper {
+  max-width: 1400px;
+  margin: 0 auto;
+  position: relative;
+  z-index: 1;
 }
 
 .commodity-list {
@@ -573,6 +670,11 @@ onMounted(async () => {
   display: flex;
   justify-content: center;
   margin-top: 32px;
+  position: relative;
+  z-index: 1;
+  max-width: 1400px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 @media (max-width: 1200px) {
