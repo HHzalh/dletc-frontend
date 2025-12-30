@@ -281,8 +281,10 @@ const handleCheckout = async () => {
       await loadCart()
       emit('refresh')
       // 跳转到支付页面
+      // 将订单ID转换为字符串，避免大整数精度丢失
       if (res.data.data.orderId) {
-        router.push(`/user/payment?orderId=${res.data.data.orderId}`)
+        const orderIdStr = String(res.data.data.orderId)
+        router.push(`/user/payment?orderId=${orderIdStr}`)
       } else {
         router.push('/')
       }

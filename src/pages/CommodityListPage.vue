@@ -340,8 +340,10 @@ const handleBuyNow = async (commodity: API.CommodityInfoVo) => {
       } else {
         message.success('订单创建成功')
       }
+      // 将订单ID转换为字符串，避免大整数精度丢失
       if (res.data.data.orderId) {
-        router.push(`/user/payment?orderId=${res.data.data.orderId}`)
+        const orderIdStr = String(res.data.data.orderId)
+        router.push(`/user/payment?orderId=${orderIdStr}`)
       } else {
         router.push('/')
       }

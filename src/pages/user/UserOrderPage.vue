@@ -331,7 +331,9 @@ const handleViewDetail = async (orderId: number | undefined) => {
 // 去支付
 const handlePayment = (orderId: number | undefined) => {
   if (!orderId) return
-  router.push(`/user/payment?orderId=${orderId}`)
+  // 将订单ID转换为字符串，避免大整数精度丢失
+  const orderIdStr = String(orderId)
+  router.push(`/user/payment?orderId=${orderIdStr}`)
 }
 
 // 取消订单

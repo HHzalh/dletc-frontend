@@ -170,10 +170,11 @@ const selectedPayType = ref<number>(1) // 1-微信支付, 2-支付宝
 const paymentSuccessVisible = ref(false)
 
 // 获取订单ID（从路由参数或query中获取）
+// 注意：保持为字符串类型，避免大整数精度丢失
 const orderId = computed(() => {
   const currentRoute = router.currentRoute.value
   const id = currentRoute.params.orderId || currentRoute.query.orderId
-  return id ? Number(id) : null
+  return id ? String(id) : null
 })
 
 // 加载订单信息
@@ -186,7 +187,9 @@ const loadOrderInfo = async () => {
 
   loading.value = true
   try {
-    const res = await detail({ id: orderId.value })
+    // 直接使用字符串订单ID，避免大整数精度丢失
+    // HTTP请求中URL路径参数会自动处理字符串
+    const res = await detail({ id: orderId.value as any })
     if (res.data.code === 0 && res.data.data) {
       orderInfo.value = res.data.data
     } else {
@@ -208,9 +211,10 @@ const handlePayment = async () => {
 
   paying.value = true
   try {
-    // 调用支付接口
+    // 直接使用字符串订单ID，避免大整数精度丢失
+    // HTTP请求中查询参数会自动处理字符串
     const res = await payment({
-      orderId: orderId.value,
+      orderId: orderId.value as any,
       payType: selectedPayType.value,
     })
     if (res.data.code === 0) {
@@ -236,7 +240,9 @@ const handleCancel = async () => {
   }
 
   try {
-    const res = await cancel({ orderId: orderId.value })
+    // 直接使用字符串订单ID，避免大整数精度丢失
+    // HTTP请求中查询参数会自动处理字符串
+    const res = await cancel({ orderId: orderId.value as any })
     if (res.data.code === 0) {
       message.success('订单已取消')
       router.push('/')
