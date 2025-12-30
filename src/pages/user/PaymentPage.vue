@@ -3,7 +3,7 @@
     <div class="payment-container">
       <div class="payment-header">
         <h2 class="payment-title">订单支付</h2>
-        <a-button type="text" @click="handleCancel">
+        <a-button type="text" @click="handleClose">
           <template #icon>
             <CloseOutlined />
           </template>
@@ -229,6 +229,16 @@ const handlePayment = async () => {
     message.error('支付失败')
   } finally {
     paying.value = false
+  }
+}
+
+// 关闭页面（不取消订单）
+const handleClose = () => {
+  // 返回上一页，如果没有上一页则返回首页
+  if (window.history.length > 1) {
+    router.back()
+  } else {
+    router.push('/')
   }
 }
 
