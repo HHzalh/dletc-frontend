@@ -53,6 +53,16 @@
                 <span class="price-symbol">￥</span>
                 <span class="price-value">{{ commodity.price?.toFixed(2) || '0.00' }}</span>
               </div>
+              <div class="commodity-meta">
+                <div class="commodity-sales">
+                  <span class="sales-label">销量：</span>
+                  <span class="sales-value">{{ commodity.sales || 0 }}</span>
+                </div>
+                <div class="commodity-stock">
+                  <span class="stock-label">库存：</span>
+                  <span class="stock-value">{{ commodity.inventory || 0 }}</span>
+                </div>
+              </div>
             </div>
             <div class="commodity-actions">
               <a-button class="action-btn add-cart-btn" @click.stop="handleAddToCart(commodity)">
@@ -86,7 +96,7 @@ import FloatingCart from '@/components/FloatingCart.vue'
 import CategoryNav from '@/components/CategoryNav.vue'
 import { listFirstLevelCategories } from '@/api/commodityCategoryController'
 import { listCommodityByPage } from '@/api/commodityController'
-import { addOrUpdate } from '@/api/shoppingCartController'
+import { addSingle } from '@/api/shoppingCartController'
 import { directBuy } from '@/api/userOrderController'
 import { useLoginUserStore } from '@/stores/loginUser'
 // 类型定义在全局命名空间 API 中，无需导入
@@ -116,9 +126,8 @@ const handleAddToCart = async (commodity: CommodityInfoVo) => {
   }
 
   try {
-    const res = await addOrUpdate({
+    const res = await addSingle({
       productId: commodity.id,
-      quantity: 1,
     })
     if (res.data.code === 0) {
       message.success('已加入购物车')
@@ -600,7 +609,6 @@ onMounted(async () => {
 .commodity-price {
   display: flex;
   align-items: baseline;
-  margin-top: auto;
 }
 
 .price-symbol {
@@ -613,6 +621,58 @@ onMounted(async () => {
   font-size: 24px;
   color: #ff6b9d;
   font-weight: bold;
+}
+
+.commodity-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+  gap: 8px;
+}
+
+.commodity-sales {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  border-radius: 6px;
+  font-size: 14px;
+  width: fit-content;
+}
+
+.sales-label {
+  color: #fff;
+  font-weight: 500;
+}
+
+.sales-value {
+  color: #fff;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.commodity-stock {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  background: linear-gradient(135deg, #ff6b9d 0%, #ff8fab 100%);
+  border-radius: 6px;
+  font-size: 14px;
+  width: fit-content;
+}
+
+.stock-label {
+  color: #fff;
+  font-weight: 500;
+}
+
+.stock-value {
+  color: #fff;
+  font-weight: 700;
+  font-size: 16px;
 }
 
 /* 确保商品卡片在渐变背景上正常显示 */

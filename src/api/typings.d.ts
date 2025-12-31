@@ -15,6 +15,10 @@ declare namespace API {
     inventory: number
   }
 
+  type addSingleParams = {
+    productId: string
+  }
+
   type BaseResponse = {
     code?: number
     data?: Record<string, any>
@@ -259,7 +263,6 @@ declare namespace API {
     productId?: string
     quantity?: number
     remark?: string
-    payType?: number
   }
 
   type OrderItem = {
@@ -287,8 +290,8 @@ declare namespace API {
   }
 
   type OrderVo = {
-    orderId?: number
     outOfStockIds?: string[]
+    orderId?: number
   }
 
   type PageCommodityInfoVo = {
