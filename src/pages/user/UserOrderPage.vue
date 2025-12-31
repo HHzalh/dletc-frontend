@@ -98,6 +98,7 @@
             <span class="total-amount">￥{{ order.payAmount?.toFixed(2) || '0.00' }}</span>
           </div>
           <div class="order-actions">
+            <a-button type="link" @click="handleRepetition(order.orderId)">再来一单</a-button>
             <a-button type="link" @click="handleViewDetail(order.orderId)">查看详情</a-button>
             <a-button
               v-if="order.orderStatus === 0"
@@ -167,6 +168,10 @@
                 <span class="price-symbol">￥</span>
                 {{ commodityDetailData.price?.toFixed(2) || '0.00' }}
               </span>
+            </div>
+            <div class="commodity-detail-item">
+              <span class="item-label">销量：</span>
+              <span class="item-value">{{ commodityDetailData.sales || 0 }}</span>
             </div>
           </div>
         </div>
@@ -275,6 +280,9 @@
         </div>
       </div>
     </a-modal>
+
+    <!-- 购物车面板 -->
+    <CartPanel v-model:visible="cartPanelVisible" @refresh="() => {}" />
   </div>
 </template>
 
@@ -283,9 +291,10 @@ import { onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import { AlipayOutlined, CloseCircleOutlined, WechatOutlined } from '@ant-design/icons-vue'
 import { useRouter } from 'vue-router'
-import { cancel, detail, page } from '@/api/userOrderController'
+import { cancel, detail, page, repetition } from '@/api/userOrderController'
 import { getById } from '@/api/commodityController'
 import { useLoginUserStore } from '@/stores/loginUser'
+import CartPanel from '@/components/CartPanel.vue'
 import dayjs from 'dayjs'
 
 const router = useRouter()
@@ -299,6 +308,7 @@ const detailData = ref<API.Order | null>(null)
 const commodityDetailVisible = ref(false)
 const commodityDetailData = ref<API.CommodityInfoVo | null>(null)
 const currentOrderItem = ref<any>(null) // 当前订单项信息，用于获取数量
+const cartPanelVisible = ref(false) // 购物车面板显示状态
 
 // 搜索条件
 const searchParams = reactive<API.OrderQueryRequest>({
@@ -356,6 +366,28 @@ const resetSearch = () => {
 // 分页变化
 const handlePageChange = () => {
   fetchData()
+}
+
+// 再来一单
+const handleRepetition = async (orderId: number | undefined) => {
+  if (!orderId) return
+  try {
+    const res = await repetition({ orderId })
+    if (res.data.code === 0) {
+      // 检查是否有缺货商品
+      if (res.data.data && res.data.data.length > 0) {
+        message.warning('部分商品缺货，已添加到购物车但未包含缺货商品')
+      } else {
+        message.success('已添加到购物车')
+      }
+      // 打开购物车面板
+      cartPanelVisible.value = true
+    } else {
+      message.error(res.data.message || '再来一单失败')
+    }
+  } catch (error) {
+    message.error('再来一单失败')
+  }
 }
 
 // 查看详情

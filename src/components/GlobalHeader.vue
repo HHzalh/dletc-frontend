@@ -22,6 +22,18 @@
       <!-- 右侧：用户操作区域 -->
       <a-col>
         <div class="user-login-status">
+          <!-- 购物车按钮 -->
+          <a-button
+            type="text"
+            class="cart-button"
+            @click="handleCartClick"
+          >
+            <template #icon>
+              <ShoppingCartOutlined />
+            </template>
+            购物车
+          </a-button>
+          
           <div v-if="loginUserStore.loginUser.userId">
             <a-dropdown>
               <a-space>
@@ -57,7 +69,7 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, h, ref } from 'vue'
+import { computed, h, inject, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { type MenuProps, message } from 'ant-design-vue'
 import { useLoginUserStore } from '@/stores/loginUser'
@@ -66,11 +78,25 @@ import {
   HomeOutlined,
   LogoutOutlined,
   OrderedListOutlined,
+  ShoppingCartOutlined,
   UserOutlined,
 } from '@ant-design/icons-vue'
 
 const loginUserStore = useLoginUserStore()
 const router = useRouter()
+
+// 注入购物车面板控制方法
+const cartPanel = inject<{
+  open: () => void
+  close: () => void
+}>('cartPanel')
+
+// 处理购物车点击
+const handleCartClick = () => {
+  if (cartPanel) {
+    cartPanel.open()
+  }
+}
 // 当前选中菜单
 const selectedKeys = ref<string[]>(['/'])
 // 监听路由变化，更新当前选中菜单
@@ -181,5 +207,24 @@ const doLogout = async () => {
 
 .ant-menu-horizontal {
   border-bottom: none !important;
+}
+
+.user-login-status {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.cart-button {
+  color: #ff6b9d;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cart-button:hover {
+  color: #ff8fab;
+  background-color: rgba(255, 107, 157, 0.1);
 }
 </style>

@@ -12,25 +12,28 @@
         </div>
       </a-badge>
     </div>
-    <CartPanel v-model:visible="panelVisible" @refresh="handleRefresh" />
   </div>
 </template>
 
 <script lang="ts" setup>
-import { onMounted, onUnmounted, reactive, ref } from 'vue'
+import { inject, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { ShoppingCartOutlined } from '@ant-design/icons-vue'
 import { list } from '@/api/shoppingCartController'
-import CartPanel from './CartPanel.vue'
 
 const cartRef = ref<HTMLElement>()
 const position = reactive({ x: 20, y: 200 })
 const cartCount = ref(0)
-const panelVisible = ref(false)
 let isDragging = false
 let startX = 0
 let startY = 0
 let offsetX = 0
 let offsetY = 0
+
+// 注入购物车面板控制方法
+const cartPanel = inject<{
+  open: () => void
+  close: () => void
+}>('cartPanel')
 
 // 加载购物车数量（只在需要时调用，不在主页自动加载）
 const loadCartCount = async () => {
@@ -49,7 +52,9 @@ const loadCartCount = async () => {
 
 // 处理购物车点击
 const handleCartClick = () => {
-  panelVisible.value = true
+  if (cartPanel) {
+    cartPanel.open()
+  }
 }
 
 // 处理刷新
