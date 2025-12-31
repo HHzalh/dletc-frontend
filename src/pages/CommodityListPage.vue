@@ -13,7 +13,7 @@
         <a-select
           v-model:value="searchParams.categoryId"
           allow-clear
-          placeholder="用途"
+          placeholder="分类"
           style="width: 150px"
           @change="handleFilterChange"
         >
@@ -80,36 +80,36 @@
           :class="`border-color-${(index % 8) + 1}`"
           class="commodity-card"
         >
-        <div class="commodity-image-wrapper" @click="handleCommodityClick(commodity)">
-          <img
-            :alt="commodity.name"
-            :src="commodity.imageUrl || 'https://picsum.photos/300/300?random=' + commodity.id"
-            class="commodity-image"
-          />
-        </div>
-        <div class="commodity-info" @click="handleCommodityClick(commodity)">
-          <h3 class="commodity-title">{{ commodity.name }}</h3>
-          <p v-if="commodity.commoditySpec" class="commodity-spec">
-            {{ commodity.commoditySpec }}
-          </p>
-          <div class="commodity-price">
-            <span class="price-symbol">￥</span>
-            <span class="price-value">{{ commodity.price?.toFixed(2) || '0.00' }}</span>
+          <div class="commodity-image-wrapper" @click="handleCommodityClick(commodity)">
+            <img
+              :alt="commodity.name"
+              :src="commodity.imageUrl || 'https://picsum.photos/300/300?random=' + commodity.id"
+              class="commodity-image"
+            />
           </div>
-        </div>
-        <div class="commodity-actions">
-          <a-button class="action-btn add-cart-btn" @click.stop="handleAddToCart(commodity)">
-            <ShoppingCartOutlined />
-            加入购物车
-          </a-button>
-          <a-button
-            class="action-btn buy-now-btn"
-            type="primary"
-            @click.stop="handleBuyNow(commodity)"
-          >
-            立即购买
-          </a-button>
-        </div>
+          <div class="commodity-info" @click="handleCommodityClick(commodity)">
+            <h3 class="commodity-title">{{ commodity.name }}</h3>
+            <p v-if="commodity.commoditySpec" class="commodity-spec">
+              {{ commodity.commoditySpec }}
+            </p>
+            <div class="commodity-price">
+              <span class="price-symbol">￥</span>
+              <span class="price-value">{{ commodity.price?.toFixed(2) || '0.00' }}</span>
+            </div>
+          </div>
+          <div class="commodity-actions">
+            <a-button class="action-btn add-cart-btn" @click.stop="handleAddToCart(commodity)">
+              <ShoppingCartOutlined />
+              加入购物车
+            </a-button>
+            <a-button
+              class="action-btn buy-now-btn"
+              type="primary"
+              @click.stop="handleBuyNow(commodity)"
+            >
+              立即购买
+            </a-button>
+          </div>
         </div>
       </div>
     </div>
@@ -135,10 +135,10 @@
 <script lang="ts" setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
-import { ShoppingCartOutlined, ArrowUpOutlined, ArrowDownOutlined } from '@ant-design/icons-vue'
+import { ArrowDownOutlined, ArrowUpOutlined, ShoppingCartOutlined } from '@ant-design/icons-vue'
 import { useRouter } from 'vue-router'
 import FloatingCart from '@/components/FloatingCart.vue'
-import { listFirstLevelCategories } from '@/api/commodityCategoryController'
+import { listAll } from '@/api/commodityCategoryController'
 import { listCommodityByPage } from '@/api/commodityController'
 import { addOrUpdate } from '@/api/shoppingCartController'
 import { directBuy } from '@/api/userOrderController'
@@ -163,7 +163,7 @@ const data = computed(() => {
   }
 
   const sorted = [...rawData.value]
-  
+
   if (sortType.value === 'sales') {
     sorted.sort((a, b) => {
       const salesA = a.sales || 0
@@ -196,7 +196,7 @@ const checkLogin = (): boolean => {
 // 加载分类列表
 const loadCategories = async () => {
   try {
-    const res = await listFirstLevelCategories()
+    const res = await listAll()
     if (res.data?.code === 0 && res.data?.data) {
       categoryList.value = res.data.data
     }
@@ -232,7 +232,7 @@ const fetchData = async () => {
     const res = await listCommodityByPage(requestParams)
     if (res.data.code === 0 && res.data.data) {
       let records = res.data.data.records ?? []
-      
+
       // 前端价格筛选（如果后端不支持）
       if (priceRange.value) {
         const [min, max] = priceRange.value.split('-').map(Number)
@@ -241,7 +241,7 @@ const fetchData = async () => {
           return price >= min && (max === 999999 || price <= max)
         })
       }
-      
+
       rawData.value = records
       total.value = res.data.data.total ?? 0
     } else {
