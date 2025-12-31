@@ -60,7 +60,12 @@
           </div>
 
           <div v-else>
-            <a-button href="/user/login" type="primary">登录</a-button>
+            <a-button href="/user/login" type="primary">
+              <template #icon>
+                <LoginOutlined />
+              </template>
+              登录
+            </a-button>
           </div>
         </div>
       </a-col>
@@ -75,10 +80,15 @@ import { type MenuProps, message } from 'ant-design-vue'
 import { useLoginUserStore } from '@/stores/loginUser'
 import { userLogout } from '@/api/userController'
 import {
+  AppstoreOutlined,
+  FolderOutlined,
   HomeOutlined,
+  LoginOutlined,
   LogoutOutlined,
+  MailOutlined,
   OrderedListOutlined,
   ShoppingCartOutlined,
+  TeamOutlined,
   UserOutlined,
 } from '@ant-design/icons-vue'
 
@@ -114,26 +124,31 @@ const originItems = [
   },
   {
     key: '/admin/userManage',
+    icon: () => h(TeamOutlined),
     label: '用户管理',
     title: '用户管理',
   },
   {
     key: '/admin/commodityManage',
+    icon: () => h(AppstoreOutlined),
     label: '商品管理',
     title: '商品管理',
   },
   {
     key: '/admin/commodityCategoryManage',
+    icon: () => h(FolderOutlined),
     label: '商品分类管理',
     title: '商品分类管理',
   },
   {
     key: '/admin/orderManage',
+    icon: () => h(OrderedListOutlined),
     label: '订单管理',
     title: '订单管理',
   },
   {
     key: 'others',
+    icon: () => h(MailOutlined),
     label: h('a', { href: 'https://www.gitee.com/hhzalh', target: '_blank' }, '联系作者'),
     title: '联系作者',
   },
