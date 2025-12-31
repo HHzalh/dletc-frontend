@@ -69,7 +69,7 @@
                 fallback="https://picsum.photos/100/100?random=1"
               />
             </div>
-            <div class="item-info">
+            <div class="item-info" @click="handleViewCommodity(item)">
               <div class="item-title">{{ (item as any).productName || '商品名称' }}</div>
               <div v-if="(item as any).spec" class="item-spec">规格：{{ (item as any).spec }}</div>
               <div class="item-meta">
@@ -130,6 +130,48 @@
         @show-size-change="handlePageChange"
       />
     </div>
+
+    <!-- 商品详情弹窗 -->
+    <a-modal
+      v-model:open="commodityDetailVisible"
+      :footer="null"
+      :z-index="2000"
+      title="商品详情"
+      width="900px"
+    >
+      <div v-if="commodityDetailData" class="commodity-detail">
+        <div class="commodity-detail-header">
+          <div class="commodity-detail-image">
+            <a-image
+              :alt="commodityDetailData.name || '商品图片'"
+              :height="400"
+              :preview="true"
+              :src="commodityDetailData.imageUrl || 'https://picsum.photos/400/400?random=1'"
+              :width="400"
+              fallback="https://picsum.photos/400/400?random=1"
+            />
+          </div>
+          <div class="commodity-detail-info">
+            <h2 class="commodity-detail-name">{{ commodityDetailData.name || '商品名称' }}</h2>
+            <div class="commodity-detail-item">
+              <span class="item-label">规格：</span>
+              <span class="item-value">{{ commodityDetailData.commoditySpec || '-' }}</span>
+            </div>
+            <div class="commodity-detail-item">
+              <span class="item-label">所属分类：</span>
+              <span class="item-value">{{ commodityDetailData.categoryName || '-' }}</span>
+            </div>
+            <div class="commodity-detail-item">
+              <span class="item-label">单价：</span>
+              <span class="item-value price-value">
+                <span class="price-symbol">￥</span>
+                {{ commodityDetailData.price?.toFixed(2) || '0.00' }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </a-modal>
 
     <!-- 订单详情弹窗 -->
     <a-modal v-model:open="detailVisible" :footer="null" title="订单详情" width="900px">
@@ -193,7 +235,7 @@
                   fallback="https://picsum.photos/120/120?random=1"
                 />
               </div>
-              <div class="detail-item-info">
+              <div class="detail-item-info" @click="handleViewCommodity(item)">
                 <div class="detail-item-name">{{ (item as any).productName || '商品名称' }}</div>
                 <div v-if="(item as any).spec" class="detail-item-spec">
                   规格：{{ (item as any).spec }}
@@ -242,6 +284,7 @@ import { message } from 'ant-design-vue'
 import { AlipayOutlined, CloseCircleOutlined, WechatOutlined } from '@ant-design/icons-vue'
 import { useRouter } from 'vue-router'
 import { cancel, detail, page } from '@/api/userOrderController'
+import { getById } from '@/api/commodityController'
 import { useLoginUserStore } from '@/stores/loginUser'
 import dayjs from 'dayjs'
 
@@ -253,6 +296,9 @@ const data = ref<API.Order[]>([])
 const total = ref(0)
 const detailVisible = ref(false)
 const detailData = ref<API.Order | null>(null)
+const commodityDetailVisible = ref(false)
+const commodityDetailData = ref<API.CommodityInfoVo | null>(null)
+const currentOrderItem = ref<any>(null) // 当前订单项信息，用于获取数量
 
 // 搜索条件
 const searchParams = reactive<API.OrderQueryRequest>({
@@ -352,6 +398,29 @@ const handleCancelOrder = async (orderId: number | undefined) => {
   }
 }
 
+// 查看商品详情
+const handleViewCommodity = async (item: any) => {
+  const productId = item.productId || item.id
+  if (!productId) {
+    message.warning('商品ID不存在')
+    return
+  }
+  try {
+    // 保存当前订单项信息，用于显示数量
+    currentOrderItem.value = item
+    
+    const res = await getById({ id: productId })
+    if (res.data.code === 0 && res.data.data) {
+      commodityDetailData.value = res.data.data
+      commodityDetailVisible.value = true
+    } else {
+      message.error('加载商品详情失败')
+    }
+  } catch (error) {
+    message.error('加载商品详情失败')
+  }
+}
+
 onMounted(async () => {
   try {
     await loginUserStore.fetchLoginUser()
@@ -371,8 +440,7 @@ onMounted(async () => {
 
 <style scoped>
 .user-order-page {
-  max-width: 1200px;
-  margin: 0 auto;
+  width: 100%;
   padding: 24px;
   background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
   background-size: 200% 200%;
@@ -393,7 +461,8 @@ onMounted(async () => {
 }
 
 .page-header {
-  margin-bottom: 24px;
+  max-width: 1400px;
+  margin: 0 auto 24px auto;
   padding-bottom: 16px;
   border-bottom: 2px solid rgba(255, 255, 255, 0.8);
 }
@@ -406,7 +475,8 @@ onMounted(async () => {
 }
 
 .search-section {
-  margin-bottom: 16px;
+  max-width: 1400px;
+  margin: 0 auto 16px auto;
   padding: 16px;
   background: rgba(255, 255, 255, 0.9);
   border-radius: 8px;
@@ -422,6 +492,8 @@ onMounted(async () => {
 }
 
 .order-list {
+  max-width: 1400px;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -482,6 +554,7 @@ onMounted(async () => {
 
 .order-item:hover {
   background: #f5f5f5;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
 .order-item:last-child {
@@ -501,6 +574,12 @@ onMounted(async () => {
   flex-direction: column;
   justify-content: space-between;
   min-width: 0;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.item-info:hover {
+  opacity: 0.8;
 }
 
 .item-title {
@@ -511,6 +590,11 @@ onMounted(async () => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  transition: color 0.2s ease;
+}
+
+.item-info:hover .item-title {
+  color: #ff6b9d;
 }
 
 .item-spec {
@@ -588,7 +672,8 @@ onMounted(async () => {
 }
 
 .pagination-container {
-  margin-top: 24px;
+  max-width: 1400px;
+  margin: 24px auto 0 auto;
   display: flex;
   justify-content: center;
   padding: 20px;
@@ -645,6 +730,12 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.detail-item-info:hover {
+  opacity: 0.8;
 }
 
 .detail-item-name {
@@ -652,6 +743,11 @@ onMounted(async () => {
   font-weight: 500;
   color: #333;
   margin-bottom: 8px;
+  transition: color 0.2s ease;
+}
+
+.detail-item-info:hover .detail-item-name {
+  color: #ff6b9d;
 }
 
 .detail-item-spec {
@@ -741,5 +837,103 @@ onMounted(async () => {
 
 .unpaid-icon {
   color: #999;
+}
+
+/* 商品详情弹窗样式 */
+.commodity-detail {
+  padding: 20px 0;
+}
+
+.commodity-detail-header {
+  display: flex;
+  gap: 32px;
+  margin-bottom: 24px;
+  align-items: flex-start;
+}
+
+.commodity-detail-image {
+  flex-shrink: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #f0f0f0;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  transition: transform 0.3s ease;
+}
+
+.commodity-detail-image:hover {
+  transform: scale(1.02);
+}
+
+.commodity-detail-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px 0;
+}
+
+.commodity-detail-name {
+  font-size: 28px;
+  font-weight: 600;
+  color: #333;
+  margin: 0 0 8px 0;
+  line-height: 1.4;
+  padding-bottom: 16px;
+  border-bottom: 2px solid #f0f0f0;
+}
+
+.commodity-detail-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid #f5f5f5;
+}
+
+.commodity-detail-item:last-child {
+  border-bottom: none;
+}
+
+.item-label {
+  color: #666;
+  font-weight: 500;
+  min-width: 100px;
+}
+
+.item-value {
+  color: #333;
+  font-weight: 500;
+  flex: 1;
+}
+
+.item-value.price-value {
+  color: #ff6b9d;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.price-symbol {
+  font-size: 18px;
+  margin-right: 2px;
+}
+
+@media (max-width: 768px) {
+  .commodity-detail-header {
+    flex-direction: column;
+  }
+
+  .commodity-detail-image {
+    width: 100%;
+  }
+
+  .commodity-detail-image :deep(.ant-image) {
+    width: 100%;
+  }
+
+  .commodity-detail-image :deep(.ant-image-img) {
+    width: 100%;
+    height: auto;
+  }
 }
 </style>
