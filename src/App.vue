@@ -26,4 +26,9 @@ body {
 html {
   overflow-x: hidden;
 }
+
+/* 确保 message 弹窗显示在购物车面板之上 */
+.ant-message {
+  z-index: 3000 !important;
+}
 </style>
