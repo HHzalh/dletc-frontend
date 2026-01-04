@@ -187,8 +187,10 @@ import {
 import { useRouter } from 'vue-router'
 import { cancel, detail, payment } from '@/api/userOrderController'
 import { useOrderCountdown } from '@/composables/useOrderCountdown'
+import { useLoginUserStore } from '@/stores/loginUser'
 
 const router = useRouter()
+const loginUserStore = useLoginUserStore()
 
 const loading = ref(false)
 const paying = ref(false)
@@ -347,8 +349,27 @@ const handleSuccessConfirm = () => {
   router.push('/')
 }
 
-onMounted(() => {
-  loadOrderInfo()
+onMounted(async () => {
+  // 检查登录状态
+  try {
+    await loginUserStore.fetchLoginUser()
+    // 如果未登录，跳转到登录页面
+    if (!loginUserStore.loginUser || !loginUserStore.loginUser.userId) {
+      message.warning('请先登录')
+      const redirect = encodeURIComponent(router.currentRoute.value.fullPath)
+      router.push(`/user/login?redirect=${redirect}`)
+      return
+    }
+  } catch (error) {
+    // 获取登录用户失败，说明未登录
+    message.warning('请先登录')
+    const redirect = encodeURIComponent(router.currentRoute.value.fullPath)
+    router.push(`/user/login?redirect=${redirect}`)
+    return
+  }
+
+  // 已登录，加载订单信息
+  await loadOrderInfo()
 })
 
 onUnmounted(() => {
