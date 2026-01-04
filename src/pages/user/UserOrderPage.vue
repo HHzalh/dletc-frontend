@@ -165,7 +165,7 @@
             <a-image
               :alt="commodityDetailData.name || '商品图片'"
               :height="400"
-              :preview="true"
+              :preview="{ zIndex: 3000 }"
               :src="commodityDetailData.imageUrl || 'https://picsum.photos/400/400?random=1'"
               :width="400"
               fallback="https://picsum.photos/400/400?random=1"

@@ -31,4 +31,17 @@ html {
 .ant-message {
   z-index: 3000 !important;
 }
+
+/* 确保图片预览显示在所有弹窗之上 */
+.ant-image-preview-wrap {
+  z-index: 10000 !important;
+}
+
+.ant-image-preview {
+  z-index: 10000 !important;
+}
+
+.ant-image-preview-mask {
+  z-index: 10000 !important;
+}
 </style>
