@@ -40,6 +40,28 @@
                 <a-tag v-else color="default">未知</a-tag>
               </span>
             </div>
+            <!-- 支付倒计时 -->
+            <div v-if="orderInfo.orderStatus === 0" class="detail-row countdown-row">
+              <span class="detail-label">支付倒计时：</span>
+              <span class="detail-value">
+                <span
+                  :class="[
+                    'countdown-display',
+                    {
+                      'countdown-expired': countdown?.isExpired,
+                      'countdown-warning':
+                        countdown && !countdown.isExpired && countdown.remainingSeconds < 300,
+                    },
+                  ]"
+                >
+                  <ClockCircleOutlined />
+                  <span class="countdown-text">{{ countdown?.formattedTime || '计算中...' }}</span>
+                </span>
+                <span v-if="countdown?.isExpired" class="countdown-expired-tip">
+                  （订单已自动取消，请返回重新下单）
+                </span>
+              </span>
+            </div>
             <div v-if="orderInfo.address" class="detail-row">
               <span class="detail-label">收货地址：</span>
               <span class="detail-value">{{ orderInfo.address }}</span>
@@ -96,7 +118,8 @@
             :disabled="
               !selectedPayType ||
               paying ||
-              (orderInfo?.orderStatus !== 0 && orderInfo?.orderStatus !== undefined)
+              (orderInfo?.orderStatus !== 0 && orderInfo?.orderStatus !== undefined) ||
+              countdown?.isExpired
             "
             :loading="paying"
             class="pay-btn"
@@ -107,11 +130,13 @@
             {{
               paying
                 ? '支付中...'
-                : orderInfo?.orderStatus === 0
-                  ? '确认支付'
-                  : orderInfo?.orderStatus === 1
-                    ? '已支付'
-                    : '确认支付'
+                : countdown?.isExpired
+                  ? '订单已过期'
+                  : orderInfo?.orderStatus === 0
+                    ? '确认支付'
+                    : orderInfo?.orderStatus === 1
+                      ? '已支付'
+                      : '确认支付'
             }}
           </a-button>
         </div>
@@ -150,16 +175,18 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import {
   AlipayOutlined,
   CheckCircleOutlined,
+  ClockCircleOutlined,
   CloseOutlined,
   WechatOutlined,
 } from '@ant-design/icons-vue'
 import { useRouter } from 'vue-router'
 import { cancel, detail, payment } from '@/api/userOrderController'
+import { useOrderCountdown } from '@/composables/useOrderCountdown'
 
 const router = useRouter()
 
@@ -168,6 +195,7 @@ const paying = ref(false)
 const orderInfo = ref<API.Order | null>(null)
 const selectedPayType = ref<number>(1) // 1-微信支付, 2-支付宝
 const paymentSuccessVisible = ref(false)
+const countdown = ref<ReturnType<typeof useOrderCountdown> | null>(null)
 
 // 获取订单ID（从路由参数或query中获取）
 // 注意：保持为字符串类型，避免大整数精度丢失
@@ -176,6 +204,41 @@ const orderId = computed(() => {
   const id = currentRoute.params.orderId || currentRoute.query.orderId
   return id ? String(id) : null
 })
+
+// 初始化倒计时
+const initCountdown = () => {
+  // 清理旧的倒计时
+  if (countdown.value) {
+    countdown.value.stop()
+    countdown.value = null
+  }
+
+  // 如果是待支付订单，创建倒计时
+  if (orderInfo.value?.orderStatus === 0 && orderInfo.value?.createTime) {
+    countdown.value = useOrderCountdown(orderInfo.value.createTime, 15)
+    countdown.value.start()
+
+    // 监听倒计时结束
+    const checkExpired = setInterval(() => {
+      if (countdown.value?.isExpired.value) {
+        clearInterval(checkExpired)
+        // 倒计时结束，刷新订单信息
+        setTimeout(() => {
+          loadOrderInfo()
+          message.warning('订单支付时间已过期，订单已自动取消')
+        }, 2000)
+      }
+    }, 1000)
+
+    // 清理检查定时器
+    setTimeout(
+      () => {
+        clearInterval(checkExpired)
+      },
+      20 * 60 * 1000,
+    ) // 20分钟后清理
+  }
+}
 
 // 加载订单信息
 const loadOrderInfo = async () => {
@@ -192,6 +255,8 @@ const loadOrderInfo = async () => {
     const res = await detail({ id: orderId.value as any })
     if (res.data.code === 0 && res.data.data) {
       orderInfo.value = res.data.data
+      // 初始化倒计时
+      initCountdown()
     } else {
       message.error(res.data.message || '加载订单信息失败')
     }
@@ -201,6 +266,18 @@ const loadOrderInfo = async () => {
     loading.value = false
   }
 }
+
+// 监听订单状态变化，更新倒计时
+watch(
+  () => orderInfo.value?.orderStatus,
+  (newStatus) => {
+    // 如果订单不再是待支付状态，清理倒计时
+    if (newStatus !== 0 && countdown.value) {
+      countdown.value.stop()
+      countdown.value = null
+    }
+  },
+)
 
 // 处理支付
 const handlePayment = async () => {
@@ -272,6 +349,12 @@ const handleSuccessConfirm = () => {
 
 onMounted(() => {
   loadOrderInfo()
+})
+
+onUnmounted(() => {
+  if (countdown.value) {
+    countdown.value.stop()
+  }
 })
 </script>
 
@@ -371,6 +454,54 @@ onMounted(() => {
   font-size: 20px;
   font-weight: 600;
   color: #ff6b9d;
+}
+
+.countdown-row {
+  margin-bottom: 16px;
+}
+
+.countdown-display {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: rgba(255, 107, 157, 0.1);
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #ff6b9d;
+}
+
+.countdown-text {
+  font-family: 'Courier New', monospace;
+  letter-spacing: 1px;
+}
+
+.countdown-warning {
+  color: #ff4d4f;
+  background: rgba(255, 77, 79, 0.1);
+  animation: pulse 1s ease-in-out infinite;
+}
+
+.countdown-expired {
+  color: #999;
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.countdown-expired-tip {
+  margin-left: 8px;
+  font-size: 14px;
+  color: #ff4d4f;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
 }
 
 .payment-methods {

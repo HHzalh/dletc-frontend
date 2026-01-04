@@ -46,6 +46,25 @@
           <div class="order-info">
             <span class="order-id">订单号：{{ order.orderId }}</span>
             <span class="order-time">{{ formatTime(order.createTime) }}</span>
+            <!-- 待支付订单倒计时 -->
+            <span
+              v-if="order.orderStatus === 0 && countdownData[order.orderId || 0]"
+              class="order-countdown"
+            >
+              <ClockCircleOutlined />
+              <span
+                :class="[
+                  'countdown-text',
+                  {
+                    'countdown-warning':
+                      countdownData[order.orderId || 0]?.isExpired ||
+                      (countdownData[order.orderId || 0]?.remainingSeconds || 0) < 300,
+                  },
+                ]"
+              >
+                {{ countdownData[order.orderId || 0]?.formattedTime || '计算中...' }}
+              </span>
+            </span>
           </div>
           <div class="order-status">
             <a-tag v-if="order.orderStatus === 0" color="orange">待支付</a-tag>
@@ -287,15 +306,21 @@
 </template>
 
 <script lang="ts" setup>
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, onUnmounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
-import { AlipayOutlined, CloseCircleOutlined, WechatOutlined } from '@ant-design/icons-vue'
+import {
+  AlipayOutlined,
+  ClockCircleOutlined,
+  CloseCircleOutlined,
+  WechatOutlined,
+} from '@ant-design/icons-vue'
 import { useRouter } from 'vue-router'
 import { cancel, detail, page, repetition } from '@/api/userOrderController'
 import { getById } from '@/api/commodityController'
 import { useLoginUserStore } from '@/stores/loginUser'
 import CartPanel from '@/components/CartPanel.vue'
 import dayjs from 'dayjs'
+import { useOrderCountdown } from '@/composables/useOrderCountdown'
 
 const router = useRouter()
 const loginUserStore = useLoginUserStore()
@@ -310,6 +335,19 @@ const commodityDetailData = ref<API.CommodityInfoVo | null>(null)
 const currentOrderItem = ref<any>(null) // 当前订单项信息，用于获取数量
 const cartPanelVisible = ref(false) // 购物车面板显示状态
 
+// 订单倒计时管理
+const countdownMap = new Map<number, ReturnType<typeof useOrderCountdown>>()
+const countdownData = reactive<
+  Record<
+    number,
+    {
+      formattedTime: string
+      isExpired: boolean
+      remainingSeconds: number
+    }
+  >
+>({})
+
 // 搜索条件
 const searchParams = reactive<API.OrderQueryRequest>({
   pageNum: 1,
@@ -320,6 +358,78 @@ const searchParams = reactive<API.OrderQueryRequest>({
 const formatTime = (time?: string) => {
   if (!time) return '-'
   return dayjs(time).format('YYYY-MM-DD HH:mm:ss')
+}
+
+// 初始化订单倒计时
+const initOrderCountdowns = () => {
+  // 清理已不存在的订单倒计时
+  const currentOrderIds = new Set(
+    data.value.map((order) => order.orderId).filter(Boolean) as number[],
+  )
+  countdownMap.forEach((countdown, orderId) => {
+    if (!currentOrderIds.has(orderId)) {
+      countdown.stop()
+      countdownMap.delete(orderId)
+      delete countdownData[orderId]
+    }
+  })
+
+  // 为待支付订单创建倒计时
+  data.value.forEach((order) => {
+    if (order.orderId && order.orderStatus === 0 && order.createTime) {
+      if (!countdownMap.has(order.orderId)) {
+        const countdown = useOrderCountdown(order.createTime, 15)
+        countdown.start()
+        countdownMap.set(order.orderId, countdown)
+
+        // 初始化响应式数据
+        countdownData[order.orderId] = {
+          formattedTime: countdown.formattedTime.value,
+          isExpired: countdown.isExpired.value,
+          remainingSeconds: countdown.remainingSeconds.value,
+        }
+
+        // 监听倒计时变化，更新响应式数据
+        const updateTimer = setInterval(() => {
+          if (countdownMap.has(order.orderId!)) {
+            countdownData[order.orderId!] = {
+              formattedTime: countdown.formattedTime.value,
+              isExpired: countdown.isExpired.value,
+              remainingSeconds: countdown.remainingSeconds.value,
+            }
+
+            // 如果倒计时结束，自动刷新订单
+            if (countdown.isExpired.value) {
+              clearInterval(updateTimer)
+              // 延迟一下再刷新，给后端处理时间
+              setTimeout(() => {
+                fetchData()
+              }, 2000)
+            }
+          } else {
+            clearInterval(updateTimer)
+          }
+        }, 1000)
+      } else {
+        // 如果已存在，刷新倒计时
+        const countdown = countdownMap.get(order.orderId)!
+        countdown.refresh()
+        countdownData[order.orderId] = {
+          formattedTime: countdown.formattedTime.value,
+          isExpired: countdown.isExpired.value,
+          remainingSeconds: countdown.remainingSeconds.value,
+        }
+      }
+    } else if (order.orderId && order.orderStatus !== 0) {
+      // 如果不是待支付状态，清理倒计时
+      const countdown = countdownMap.get(order.orderId)
+      if (countdown) {
+        countdown.stop()
+        countdownMap.delete(order.orderId)
+        delete countdownData[order.orderId]
+      }
+    }
+  })
 }
 
 // 加载订单列表
@@ -340,6 +450,8 @@ const fetchData = async () => {
     if (res.data.code === 0 && res.data.data) {
       data.value = res.data.data.records ?? []
       total.value = res.data.data.total ?? 0
+      // 初始化倒计时
+      initOrderCountdowns()
     } else {
       message.error('加载订单列表失败，' + (res.data.message || '未知错误'))
     }
@@ -440,7 +552,7 @@ const handleViewCommodity = async (item: any) => {
   try {
     // 保存当前订单项信息，用于显示数量
     currentOrderItem.value = item
-    
+
     const res = await getById({ id: productId })
     if (res.data.code === 0 && res.data.data) {
       commodityDetailData.value = res.data.data
@@ -451,6 +563,17 @@ const handleViewCommodity = async (item: any) => {
   } catch (error) {
     message.error('加载商品详情失败')
   }
+}
+
+// 清理所有倒计时
+const cleanupCountdowns = () => {
+  countdownMap.forEach((countdown) => {
+    countdown.stop()
+  })
+  countdownMap.clear()
+  Object.keys(countdownData).forEach((key) => {
+    delete countdownData[Number(key)]
+  })
 }
 
 onMounted(async () => {
@@ -467,6 +590,10 @@ onMounted(async () => {
   }
 
   await fetchData()
+})
+
+onUnmounted(() => {
+  cleanupCountdowns()
 })
 </script>
 
@@ -568,6 +695,38 @@ onMounted(async () => {
 .order-time {
   font-size: 14px;
   color: #999;
+}
+
+.order-countdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 12px;
+  padding: 4px 8px;
+  background: rgba(255, 107, 157, 0.1);
+  border-radius: 4px;
+  font-size: 14px;
+  color: #ff6b9d;
+}
+
+.countdown-text {
+  font-weight: 600;
+  font-family: 'Courier New', monospace;
+}
+
+.countdown-warning {
+  color: #ff4d4f;
+  animation: pulse 1s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
 }
 
 .order-items {
