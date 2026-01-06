@@ -166,35 +166,38 @@ const priceRange = ref<string | undefined>(undefined)
 const sortType = ref<string | null>(null) // 当前排序字段：'sales' 或 'price'
 const sortOrder = ref<'asc' | 'desc'>('asc') // 排序方向：'asc' 升序 或 'desc' 降序
 
-// 计算排序后的数据
+// 计算排序后的数据（包含前端分页）
 const data = computed(() => {
-  if (!sortType.value) {
-    return rawData.value
-  }
+  let result = [...rawData.value]
 
-  const sorted = [...rawData.value]
-
+  // 先进行排序
   if (sortType.value === 'sales') {
-    sorted.sort((a, b) => {
+    result.sort((a, b) => {
       const salesA = a.sales || 0
       const salesB = b.sales || 0
       return sortOrder.value === 'asc' ? salesA - salesB : salesB - salesA
     })
   } else if (sortType.value === 'price') {
-    sorted.sort((a, b) => {
+    result.sort((a, b) => {
       const priceA = a.price || 0
       const priceB = b.price || 0
       return sortOrder.value === 'asc' ? priceA - priceB : priceB - priceA
     })
   }
 
-  return sorted
+  // 前端分页切片
+  const pageNum = searchParams.pageNum ?? 1
+  const pageSize = searchParams.pageSize ?? 20
+  const start = (pageNum - 1) * pageSize
+  const end = start + pageSize
+
+  return result.slice(start, end)
 })
 
 // 搜索条件
 const searchParams = reactive<API.CommodityQueryRequest>({
   pageNum: 1,
-  pageSize: 12,
+  pageSize: 20,
   status: 1, // 只显示上架的商品
 })
 
@@ -221,7 +224,7 @@ const fetchData = async () => {
   try {
     const requestParams: API.CommodityQueryRequest = {
       pageNum: searchParams.pageNum ?? 1,
-      pageSize: searchParams.pageSize ?? 12,
+      pageSize: searchParams.pageSize ?? 20,
       status: 1,
     }
 
@@ -253,7 +256,13 @@ const fetchData = async () => {
       }
 
       rawData.value = records
-      total.value = res.data.data.total ?? 0
+      // 如果后端返回的数据量大于请求的pageSize，说明可能返回了所有数据，使用实际数据长度作为总数
+      // 否则使用后端返回的total
+      if (records.length > (searchParams.pageSize ?? 20)) {
+        total.value = records.length
+      } else {
+        total.value = res.data.data.total ?? records.length
+      }
     } else {
       message.error('加载商品列表失败，' + (res.data.message || '未知错误'))
     }
