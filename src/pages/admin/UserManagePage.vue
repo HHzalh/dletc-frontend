@@ -50,15 +50,43 @@
           {{ dayjs(record.createTime).format('YYYY-MM-DD HH:mm:ss') }}
         </template>
         <template v-else-if="column.key === 'action'">
-          <a-button danger @click="doDelete(record.userId)">删除</a-button>
+          <a-space>
+            <a-button type="link" @click="showEditModal(record)">修改</a-button>
+            <a-button danger type="link" @click="doDelete(record.userId)">删除</a-button>
+          </a-space>
         </template>
       </template>
     </a-table>
+    <!-- 修改用户信息弹窗（仅手机号、地址、角色） -->
+    <a-modal
+      v-model:open="modalVisible"
+      title="修改用户信息"
+      @cancel="handleCancel"
+      @ok="handleSubmit"
+    >
+      <a-form :label-col="{ span: 6 }" :model="formState" :wrapper-col="{ span: 18 }">
+        <a-form-item label="用户ID">
+          <a-input :value="formState.userId" disabled />
+        </a-form-item>
+        <a-form-item :rules="[{ required: true, message: '请输入手机号' }]" label="手机号">
+          <a-input v-model:value="formState.phone" placeholder="请输入手机号" />
+        </a-form-item>
+        <a-form-item label="地址">
+          <a-input v-model:value="formState.address" placeholder="请输入地址" />
+        </a-form-item>
+        <a-form-item :rules="[{ required: true, message: '请选择用户角色' }]" label="用户角色">
+          <a-select v-model:value="formState.role" placeholder="请选择角色">
+            <a-select-option :value="1">管理员</a-select-option>
+            <a-select-option :value="0">普通用户</a-select-option>
+          </a-select>
+        </a-form-item>
+      </a-form>
+    </a-modal>
   </div>
 </template>
 <script lang="ts" setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import { deleteUser, listUserByPage } from '@/api/userController'
+import { deleteUser, listUserByPage, updateUser } from '@/api/userController'
 import { message } from 'ant-design-vue'
 import dayjs from 'dayjs'
 
@@ -110,6 +138,15 @@ const columns = [
 // 数据
 const data = ref<API.UserVO[]>([])
 const total = ref(0)
+
+// 弹窗与表单
+const modalVisible = ref(false)
+const formState = reactive<Partial<API.UserUpdateRequest>>({
+  userId: undefined,
+  phone: '',
+  address: '',
+  role: undefined,
+})
 
 // 搜索条件
 const searchParams = reactive<API.UserQueryRequest>({
@@ -168,6 +205,58 @@ const doDelete = async (userId: string) => {
     fetchData()
   } else {
     message.error('删除失败，' + (res.data.message || '未知错误'))
+  }
+}
+
+// 显示修改弹窗
+const showEditModal = (record: API.UserVO) => {
+  Object.assign(formState, {
+    userId: record.userId,
+    phone: record.phone,
+    address: record.address,
+    role: record.role,
+  })
+  modalVisible.value = true
+}
+
+// 取消修改
+const handleCancel = () => {
+  modalVisible.value = false
+  Object.assign(formState, {
+    userId: undefined,
+    phone: '',
+    address: '',
+    role: undefined,
+  })
+}
+
+// 提交修改（仅手机号、地址、角色）
+const handleSubmit = async () => {
+  if (!formState.userId) {
+    message.warning('用户ID不能为空')
+    return
+  }
+  if (!formState.phone) {
+    message.warning('请输入手机号')
+    return
+  }
+  if (formState.role === undefined || formState.role === null) {
+    message.warning('请选择用户角色')
+    return
+  }
+  const updateData: API.UserUpdateRequest = {
+    userId: formState.userId,
+    phone: formState.phone,
+    address: formState.address,
+    role: formState.role,
+  }
+  const res = await updateUser(updateData)
+  if (res.data.code === 0) {
+    message.success('修改成功')
+    modalVisible.value = false
+    fetchData()
+  } else {
+    message.error('修改失败，' + (res.data.message || '未知错误'))
   }
 }
 
